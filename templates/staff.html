@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Наша команда — GreenSea</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              eco: { mint: '#F2F7F4', mintLight: '#E8F3EE', sage: '#8EB69B', green: '#2C5E43', forest: '#235347', deep: '#1A382B', olive: '#657B57', sand: '#E5DEC9', wood: '#A67B5B' }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+        .staff-card {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.3s ease;
+        }
+        .staff-card.card-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .staff-card:hover {
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body class="bg-eco-mint text-eco-deep font-sans antialiased min-h-screen flex flex-col justify-between">
+
+    {% include 'partials/navbar.html' %}
+
+    <div id="spa-root" class="flex-grow flex flex-col justify-between">
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 w-full flex-grow">
+            <div class="text-center max-w-3xl mx-auto mb-10 gs-reveal">
+                <span class="inline-block bg-eco-mintLight text-eco-green border border-eco-sand px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-3">
+                    Мастера своего дела
+                </span>
+                <h1 class="font-editorial text-4xl sm:text-5xl font-bold mb-3">Люди, которые создают GreenSea</h1>
+                <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
+                    Наши шеф-повара, нутрициологи и мастера гостеприимства разделяют философию здорового питания и бережного отношения к природе.
+                </p>
+
+                <!-- Кнопки фильтрации по должностям из модели Staff -->
+                <div id="staff-filters" class="flex flex-wrap justify-center gap-2.5 mt-7">
+                    <button type="button" data-pos="all" onclick="filterStaff('all', this)"
+                            class="staff-filter-btn px-5 py-2 rounded-full bg-eco-forest text-white font-semibold text-sm transition shadow-xs inline-flex items-center gap-1.5">
+                        <span>Вся команда</span>
+                        <span class="pos-count text-xs opacity-80"></span>
+                    </button>
+                    <button type="button" data-pos="chef" onclick="filterStaff('chef', this)"
+                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
+                        <span>Шеф-повар</span>
+                        <span class="pos-count text-xs text-eco-olive"></span>
+                    </button>
+                    <button type="button" data-pos="sous" onclick="filterStaff('sous', this)"
+                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
+                        <span>Су-шеф</span>
+                        <span class="pos-count text-xs text-eco-olive"></span>
+                    </button>
+                    <button type="button" data-pos="cook" onclick="filterStaff('cook', this)"
+                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
+                        <span>Повар</span>
+                        <span class="pos-count text-xs text-eco-olive"></span>
+                    </button>
+                    <button type="button" data-pos="baris" onclick="filterStaff('baris', this)"
+                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
+                        <span>Бариста</span>
+                        <span class="pos-count text-xs text-eco-olive"></span>
+                    </button>
+                    <button type="button" data-pos="baker" onclick="filterStaff('baker', this)"
+                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
+                        <span>Пекарь</span>
+                        <span class="pos-count text-xs text-eco-olive"></span>
+                    </button>
+                    <button type="button" data-pos="mngr" onclick="filterStaff('mngr', this)"
+                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
+                        <span>Менеджер</span>
+                        <span class="pos-count text-xs text-eco-olive"></span>
+                    </button>
+                    <button type="button" data-pos="wait" onclick="filterStaff('wait', this)"
+                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
+                        <span>Официант</span>
+                        <span class="pos-count text-xs text-eco-olive"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Сетка карточек сотрудников -->
+            <div id="staff-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
+                {% for i in employee %}
+                <div class="staff-card group bg-white rounded-3xl overflow-hidden border border-eco-sand/60 shadow-xs hover:shadow-lg flex flex-col"
+                     data-position="{{ i.position }}">
+                    <div class="relative h-64 w-full bg-eco-mintLight overflow-hidden">
+                        {% if i.image %}
+                        <img src="{{ i.image.url }}" alt="{{ i.f_name }}" class="h-full w-full object-cover group-hover:scale-105 transition duration-500">
+                        {% endif %}
+                        <div class="absolute inset-0 bg-gradient-to-t from-eco-deep/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition"></div>
+
+                        {% if i.exp %}
+                        <span class="absolute top-3 right-3 bg-white/95 backdrop-blur-xs text-eco-deep text-[11px] font-bold px-2.5 py-1 rounded-full shadow-2xs">
+                            Опыт: {{ i.exp }} г.
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="p-6 flex-1 flex flex-col justify-between">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 bg-eco-mintLight text-eco-green text-xs font-bold px-3 py-1 rounded-full">
+                                <i class="fa-solid fa-leaf text-[10px]"></i>
+                                <span>{{ i.get_position }}</span>
+                            </span>
+                            <h2 class="font-bold text-xl text-eco-deep mt-3 mb-2">{{ i.f_name }}</h2>
+                            <p class="text-gray-600 text-sm leading-relaxed">{{ i.info }}</p>
+                        </div>
+
+                        {% if i.branch %}
+                        <div class="mt-4 pt-3 border-t border-eco-mint flex items-center gap-1.5 text-xs text-eco-olive font-medium">
+                            <i class="fa-solid fa-location-dot text-eco-green text-[11px]"></i>
+                            <span>{{ i.branch.name }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <p id="empty-staff-msg" class="hidden text-center text-gray-500 py-12 text-sm">
+                В выбранной категории пока нет сотрудников.
+            </p>
+        </main>
+
+        <footer class="bg-eco-deep text-white py-10 mt-16">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <p class="text-sm text-eco-sand/80">🌱 GreenSea Team — работаем с любовью к природе и нашим гостям.</p>
+            </div>
+        </footer>
+
+        <script>
+            (function () {
+                window.filterStaff = function (positionCode, btnEl) {
+                    document.querySelectorAll('.staff-filter-btn').forEach(btn => {
+                        btn.classList.remove('bg-eco-forest', 'text-white', 'font-semibold');
+                        btn.classList.add('bg-white', 'border', 'border-eco-sand', 'text-eco-deep', 'font-medium');
+                        const countSpan = btn.querySelector('.pos-count');
+                        if (countSpan) {
+                            countSpan.classList.remove('opacity-80');
+                            countSpan.classList.add('text-eco-olive');
+                        }
+                    });
+
+                    if (btnEl) {
+                        btnEl.classList.remove('bg-white', 'border', 'border-eco-sand', 'text-eco-deep', 'font-medium');
+                        btnEl.classList.add('bg-eco-forest', 'text-white', 'font-semibold');
+                        const activeCount = btnEl.querySelector('.pos-count');
+                        if (activeCount) {
+                            activeCount.classList.remove('text-eco-olive');
+                            activeCount.classList.add('opacity-80');
+                        }
+                    }
+
+                    let visibleCount = 0;
+                    document.querySelectorAll('.staff-card').forEach(card => {
+                        const show = positionCode === 'all' || card.dataset.position === positionCode;
+                        if (show) {
+                            card.style.display = 'flex';
+                            card.classList.remove('card-visible');
+                            const delay = Math.min(visibleCount * 50, 350);
+                            setTimeout(() => card.classList.add('card-visible'), 20 + delay);
+                            visibleCount++;
+                        } else {
+                            card.classList.remove('card-visible');
+                            card.style.display = 'none';
+                        }
+                    });
+
+                    const emptyMsg = document.getElementById('empty-staff-msg');
+                    if (emptyMsg) emptyMsg.classList.toggle('hidden', visibleCount > 0);
+                };
+
+                // Инициализация счётчиков и плавный показ карточек
+                const cards = Array.from(document.querySelectorAll('.staff-card'));
+                const counts = { all: cards.length };
+
+                cards.forEach(card => {
+                    const pos = card.dataset.position;
+                    counts[pos] = (counts[pos] || 0) + 1;
+                });
+
+                document.querySelectorAll('.staff-filter-btn').forEach(btn => {
+                    const pos = btn.dataset.pos;
+                    const count = counts[pos] || 0;
+                    const countEl = btn.querySelector('.pos-count');
+
+                    if (pos !== 'all' && count === 0) {
+                        btn.style.display = 'none';
+                    } else if (countEl) {
+                        countEl.textContent = `(${count})`;
+                    }
+                });
+
+                const defaultBtn = document.querySelector('.staff-filter-btn[data-pos="all"]');
+                window.filterStaff('all', defaultBtn);
+            })();
+        </script>
+    </div>
+</body>
+</html>

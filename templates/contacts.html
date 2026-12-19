@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Контакты — GreenSea</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              eco: { mint: '#F2F7F4', mintLight: '#E8F3EE', sage: '#8EB69B', green: '#2C5E43', forest: '#235347', deep: '#1A382B', olive: '#657B57', sand: '#E5DEC9', wood: '#A67B5B' }
+            }
+          }
+        }
+      }
+    </script>
+</head>
+<body class="bg-eco-mint text-eco-deep font-sans antialiased">
+
+    {% include 'partials/navbar.html' %}
+
+    <div id="spa-root">
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+
+                <!-- Левая часть: Контактная информация и карточки -->
+                <div class="lg:col-span-5 space-y-6 gs-reveal">
+                    <div>
+                        <span class="inline-block bg-eco-mintLight text-eco-green border border-eco-sand px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-3">
+                            Всегда на связи
+                        </span>
+                        <h1 class="font-editorial text-4xl sm:text-5xl font-bold mb-3">Свяжитесь с нами</h1>
+                        <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
+                            Есть вопросы по составу блюд, доставке или хотите организовать камерный эко-банкет? Напишите или позвоните нам.
+                        </p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="bg-white p-5 rounded-2xl border border-eco-sand/60 shadow-xs hover:border-eco-sage transition flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-xl bg-eco-mintLight text-eco-green flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-phone"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-eco-olive">Телефон для связи</div>
+                                <a href="tel:+998999999999" class="text-base font-bold text-eco-deep hover:text-eco-green transition mt-0.5 block">
+                                    +998 (99) 999-99-99
+                                </a>
+                                <span class="text-xs text-gray-500">Ежедневно с 09:00 до 23:00</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl border border-eco-sand/60 shadow-xs hover:border-eco-sage transition flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-xl bg-eco-mintLight text-eco-green flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-envelope"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-eco-olive">Электронная почта</div>
+                                <a href="mailto:hello@greensea.eco" class="text-base font-bold text-eco-deep hover:text-eco-green transition mt-0.5 block">
+                                    hello@greensea.eco
+                                </a>
+                                <span class="text-xs text-gray-500">Для предложений и сотрудничества</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl border border-eco-sand/60 shadow-xs hover:border-eco-sage transition flex items-start gap-4">
+                            <div class="w-11 h-11 rounded-xl bg-eco-mintLight text-eco-green flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-eco-olive">Главный офис</div>
+                                <p class="text-base font-bold text-eco-deep mt-0.5">ул. А. Навои 128, Ташкент</p>
+                                <a href="{% url 'branch' %}" data-spa-link class="text-xs font-semibold text-eco-green hover:underline mt-1 inline-block">
+                                    Посмотреть все филиалы →
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая часть: Форма обратной связи -->
+                <div class="lg:col-span-7 bg-white p-7 sm:p-9 rounded-3xl border border-eco-sand/60 shadow-xs gs-reveal">
+                    <div class="mb-6 pb-4 border-b border-eco-mint">
+                        <h2 class="font-editorial text-3xl font-bold text-eco-deep">Написать сообщение</h2>
+                        <p class="text-sm text-gray-500 mt-1">Администратор ответит вам в течение 15 минут.</p>
+                    </div>
+
+                    {% if messages %}
+                        <div class="mb-6 space-y-2">
+                            {% for message in messages %}
+                                <div class="bg-eco-green text-white px-4 py-3.5 rounded-2xl shadow-sm flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        <span class="text-sm font-medium">{{ message }}</span>
+                                    </div>
+                                    <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Быстрый выбор темы обращения -->
+                    <div class="mb-5">
+                        <span class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-2">Быстрая тема</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="fillTopic('Организация банкета или мероприятия')" class="px-3.5 py-1.5 rounded-full bg-eco-mint hover:bg-eco-mintLight text-xs font-semibold text-eco-deep border border-eco-sand transition">
+                                Банкет
+                            </button>
+                            <button type="button" onclick="fillTopic('Вопрос по составу блюд и аллергенам')" class="px-3.5 py-1.5 rounded-full bg-eco-mint hover:bg-eco-mintLight text-xs font-semibold text-eco-deep border border-eco-sand transition">
+                                Вопрос по меню
+                            </button>
+                            <button type="button" onclick="fillTopic('Предложение о фермерском сотрудничестве')" class="px-3.5 py-1.5 rounded-full bg-eco-mint hover:bg-eco-mintLight text-xs font-semibold text-eco-deep border border-eco-sand transition">
+                                Сотрудничество
+                            </button>
+                        </div>
+                    </div>
+
+                    <form method="POST" class="space-y-4">
+                        {% csrf_token %}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Ваше имя</label>
+                                <input name="name" type="text" required placeholder="Самира"
+                                       class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Телефон</label>
+                                <input name="phone" type="tel" required placeholder="+998 90 123 45 67"
+                                       class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Сообщение</label>
+                            <textarea id="contact-message" name="message" rows="4" required placeholder="Опишите ваш вопрос или пожелание..."
+                                      class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green text-sm"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full bg-eco-forest text-white py-3.5 rounded-xl font-bold hover:bg-eco-deep transition shadow-md flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                            <span>Отправить сообщение</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </main>
+
+        <script>
+            window.fillTopic = function (text) {
+                const textarea = document.getElementById('contact-message');
+                if (!textarea) return;
+                textarea.value = text + ': ';
+                textarea.focus();
+            };
+        </script>
+    </div>
+</body>
+</html>

@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Наше меню — GreenSea</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              eco: { mint: '#F2F7F4', mintLight: '#E8F3EE', sage: '#8EB69B', green: '#2C5E43', forest: '#235347', deep: '#1A382B', olive: '#657B57', sand: '#E5DEC9', wood: '#A67B5B' }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+        /* Каскадное появление и фильтрация карточек блюд */
+        .menu-item {
+            position: relative;
+            will-change: transform;
+            opacity: 0;
+            transform: translateY(20px) scale(0.985);
+            transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.35s ease,
+                        border-color 0.35s ease;
+        }
+        .menu-item.card-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .menu-item:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 22px 40px -15px rgba(26, 56, 43, 0.14);
+            border-color: rgba(142, 182, 155, 0.75);
+        }
+
+        /* Мягкий блик при наведении на карточку */
+        .menu-item::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 1.75rem;
+            background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.45) 50%, transparent 70%);
+            transform: translateX(-120%);
+            transition: transform 0.75s ease;
+            pointer-events: none;
+        }
+        .menu-item:hover::after {
+            transform: translateX(120%);
+        }
+
+        /* Скользящий индикатор категории */
+        #cat-pill-indicator {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 4px;
+            border-radius: 9999px;
+            background-color: #235347;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                        width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 0;
+        }
+
+        /* Живые ботанические листья на фоне */
+        @keyframes leaf-float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-18px) rotate(8deg); }
+        }
+        @keyframes leaf-float-reverse {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(16px) rotate(-10deg); }
+        }
+        .floating-leaf {
+            animation: leaf-float 9s ease-in-out infinite;
+        }
+        .floating-leaf-alt {
+            animation: leaf-float-reverse 11s ease-in-out infinite;
+        }
+
+        /* Дышащие световые пятна на фоне */
+        @keyframes aura-breathe {
+            0%, 100% { transform: scale(1) translate(0, 0); opacity: 0.7; }
+            50% { transform: scale(1.12) translate(12px, -10px); opacity: 1; }
+        }
+        .bg-aura {
+            animation: aura-breathe 12s ease-in-out infinite;
+        }
+
+        /* Плавное появление заголовка при загрузке */
+        @keyframes hero-fade-up {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .gs-reveal {
+            animation: hero-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        /* Пружинка для бейджа корзины в навбаре */
+        @keyframes badge-pop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.38); }
+            75% { transform: scale(0.92); }
+            100% { transform: scale(1); }
+        }
+        .badge-pop {
+            animation: badge-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Волна при клике на кнопку «В корзину» */
+        .btn-ripple {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-ripple .ripple-circle {
+            position: absolute;
+            border-radius: 9999px;
+            transform: scale(0);
+            animation: ripple-expand 0.55s ease-out forwards;
+            background: rgba(255, 255, 255, 0.35);
+            pointer-events: none;
+        }
+        @keyframes ripple-expand {
+            to { transform: scale(4); opacity: 0; }
+        }
+
+        /* Модальное окно Quick-View */
+        #dish-modal {
+            display: none;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        #dish-modal.is-open {
+            display: flex;
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #dish-modal-card {
+            transform: translateY(16px) scale(0.97);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #dish-modal.is-open #dish-modal-card {
+            transform: translateY(0) scale(1);
+        }
+    </style>
+</head>
+<body class="bg-eco-mint text-eco-deep font-sans antialiased selection:bg-eco-green selection:text-white">
+
+    {% include 'partials/navbar.html' %}
+
+    <div id="spa-root">
+        <main class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 overflow-hidden">
+            <!-- Мягкие атмосферные акценты фона -->
+            <div class="bg-aura pointer-events-none absolute -top-20 right-0 w-80 h-80 rounded-full bg-emerald-200/35 blur-3xl"></div>
+            <div class="bg-aura pointer-events-none absolute top-72 -left-24 w-72 h-72 rounded-full bg-eco-sage/25 blur-3xl" style="animation-delay: -4s;"></div>
+            <div class="bg-aura pointer-events-none absolute bottom-20 right-10 w-72 h-72 rounded-full bg-lime-200/30 blur-3xl" style="animation-delay: -8s;"></div>
+
+            <!-- Декоративная плавающая зелень (SVG) -->
+            <svg class="floating-leaf pointer-events-none hidden md:block absolute top-10 -left-6 w-28 h-28 text-eco-green/15" viewBox="0 0 100 100" fill="currentColor">
+                <path d="M50 5 C80 15, 95 45, 85 80 C55 95, 20 80, 10 50 C15 25, 30 12, 50 5 Z"/>
+            </svg>
+            <svg class="floating-leaf-alt pointer-events-none hidden md:block absolute top-32 -right-4 w-32 h-32 text-emerald-700/12" viewBox="0 0 100 100" fill="currentColor">
+                <path d="M18 82 C10 45, 35 12, 82 14 C88 55, 62 88, 18 82 Z"/>
+            </svg>
+            <svg class="floating-leaf pointer-events-none hidden lg:block absolute top-[45%] left-2 w-16 h-16 text-eco-sage/25" viewBox="0 0 100 100" fill="currentColor">
+                <path d="M50 8 C75 20, 88 48, 72 82 C44 90, 18 72, 16 44 C20 24, 34 12, 50 8 Z"/>
+            </svg>
+            <svg class="floating-leaf-alt pointer-events-none hidden lg:block absolute top-[22%] left-[18%] w-12 h-12 text-emerald-600/12" viewBox="0 0 100 100" fill="currentColor" style="animation-delay: -3s;">
+                <path d="M22 78 C18 42, 42 16, 80 18 C82 54, 58 80, 22 78 Z"/>
+            </svg>
+            <svg class="floating-leaf pointer-events-none hidden lg:block absolute top-[14%] right-[20%] w-14 h-14 text-eco-sage/20" viewBox="0 0 100 100" fill="currentColor" style="animation-delay: -6s;">
+                <path d="M50 6 C78 18, 92 46, 78 80 C48 92, 16 74, 12 46 C18 24, 32 12, 50 6 Z"/>
+            </svg>
+            <svg class="floating-leaf-alt pointer-events-none hidden md:block absolute top-24 left-[10%] w-14 h-14 text-eco-green/15" viewBox="0 0 100 100" fill="currentColor" style="animation-delay: -1.5s;">
+                <path d="M52 8 C78 22, 92 48, 76 80 C48 90, 20 72, 16 42 C22 22, 34 12, 52 8 Z"/>
+            </svg>
+            <svg class="floating-leaf pointer-events-none hidden md:block absolute top-20 right-[12%] w-16 h-16 text-emerald-700/15" viewBox="0 0 100 100" fill="currentColor" style="animation-delay: -4.5s;">
+                <path d="M20 80 C12 46, 36 16, 82 16 C86 56, 60 86, 20 80 Z"/>
+            </svg>
+            <svg class="floating-leaf-alt pointer-events-none hidden md:block top-[36%] left-[7%] w-12 h-12 text-eco-sage/25" viewBox="0 0 100 100" fill="currentColor" style="animation-delay: -7s;">
+                <path d="M48 10 C74 18, 88 46, 74 78 C46 88, 18 70, 14 42 C20 22, 32 14, 48 10 Z"/>
+            </svg>
+            <svg class="floating-leaf pointer-events-none hidden md:block top-[38%] right-[8%] w-14 h-14 text-eco-green/20" viewBox="0 0 100 100" fill="currentColor" style="animation-delay: -2.5s;">
+                <path d="M18 82 C14 48, 38 14, 84 18 C84 58, 58 86, 18 82 Z"/>
+            </svg>
+            <svg class="floating-leaf-alt pointer-events-none hidden xl:block absolute top-[68%] -right-5 w-24 h-24 text-eco-green/12" viewBox="0 0 100 100" fill="currentColor" style="animation-delay: -2s;">
+                <path d="M16 84 C8 48, 34 14, 84 16 C86 58, 60 88, 16 84 Z"/>
+            </svg>
+            <svg class="floating-leaf pointer-events-none hidden xl:block absolute bottom-24 left-8 w-20 h-20 text-emerald-700/12" viewBox="0 0 100 100" fill="currentColor" style="animation-delay: -5s;">
+                <path d="M52 10 C76 22, 90 50, 74 82 C46 90, 18 70, 14 42 C20 22, 34 14, 52 10 Z"/>
+            </svg>
+
+            <!-- Заголовок и панель фильтрации -->
+            <div class="relative text-center max-w-3xl mx-auto mb-12 gs-reveal">
+                <span class="inline-flex items-center gap-2 bg-white/90 text-eco-green border border-eco-sand px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4 shadow-2xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                    <span>Сезонная гастрономия</span>
+                </span>
+                <h1 class="font-editorial text-4xl sm:text-6xl font-bold text-eco-deep mb-3">
+                    Авторское эко-меню
+                </h1>
+                <p class="text-gray-600 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+                    Дикий улов, фермерские овощи и чистые вкусы природы. Нажмите на карточку, чтобы узнать детали блюда.
+                </p>
+
+                <!-- Строка поиска и сортировка -->
+                <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3 max-w-xl mx-auto">
+                    <div class="relative w-full">
+                        <i class="fa-solid fa-magnifying-glass text-eco-olive/70 absolute left-4 top-1/2 -translate-y-1/2 text-sm"></i>
+                        <input id="menu-search" type="text" oninput="applyMenuFilters()"
+                               placeholder="Поиск по названию или составу..."
+                               class="w-full pl-11 pr-10 py-3 rounded-2xl bg-white/95 border border-eco-sand focus:outline-none focus:border-eco-green focus:ring-2 focus:ring-eco-green/15 text-sm shadow-xs transition">
+                        <button type="button" id="clear-search-btn" onclick="clearMenuSearch()"
+                                class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-eco-deep text-xs">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <select id="menu-sort" onchange="sortMenuItems(this.value)"
+                            class="w-full sm:w-auto px-4 py-3 rounded-2xl bg-white/95 border border-eco-sand text-sm font-semibold text-eco-deep focus:outline-none focus:border-eco-green shadow-xs cursor-pointer">
+                        <option value="default">По умолчанию</option>
+                        <option value="price-asc">Сначала дешевле</option>
+                        <option value="price-desc">Сначала дороже</option>
+                        <option value="discount">Со скидкой</option>
+                    </select>
+                </div>
+
+                <!-- Категории со скользящей пилюлей -->
+                <div class="mt-7 flex justify-center">
+                    <div id="category-tabs-wrap"
+                         class="relative inline-flex flex-wrap justify-center items-center gap-1 p-1.5 rounded-full bg-white/90 backdrop-blur-md border border-eco-sand/80 shadow-sm">
+                        <div id="cat-pill-indicator" class="hidden sm:block"></div>
+
+                        <button type="button" data-cat="all" onclick="selectCategory('all', this)"
+                                class="category-btn active relative z-10 px-5 py-2 rounded-full text-white font-semibold text-sm transition-colors duration-300">
+                            Все блюда
+                        </button>
+
+                        {% for i in categories %}
+                        <button type="button" data-cat="{{ i.slug }}" onclick="selectCategory('{{ i.slug }}', this)"
+                                class="category-btn relative z-10 px-5 py-2 rounded-full text-eco-deep font-medium text-sm transition-colors duration-300 hover:text-eco-green">
+                            {{ i.name }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Счётчик найденных позиций -->
+            <div class="flex items-center justify-between mb-6 px-1 text-xs font-semibold text-eco-olive gs-reveal">
+                <span>Показано блюд: <strong id="visible-dishes-count" class="text-eco-deep">{{ meals|length }}</strong></span>
+                <span class="hidden sm:inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-leaf text-eco-green"></i>
+                    Готовим из-под ножа после оформления заказа
+                </span>
+            </div>
+
+            <!-- Сетка блюд -->
+            <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
+                {% for i in meals %}
+                <article id="dish-{{ i.id }}"
+                         class="menu-item group bg-white rounded-[1.75rem] overflow-hidden border border-eco-sand/60 shadow-xs flex flex-col justify-between p-4"
+                         data-category="{{ i.category.slug }}"
+                         data-price="{{ i.get_price }}"
+                         data-discount="{{ i.discount|default:'0' }}"
+                         data-name="{{ i.name|escape }}"
+                         data-info="{{ i.info|escape }}"
+                         data-image="{% if i.image %}{{ i.image.url }}{% endif %}"
+                         data-url="{% url 'add_cart' dish_id=i.id %}">
+
+                    <div>
+                        <!-- Фото блюда с плавным зумом и кнопкой быстрого просмотра -->
+                        <div onclick="openDishModal(this.closest('.menu-item'))"
+                             class="relative h-56 w-full bg-eco-mintLight rounded-2xl overflow-hidden mb-4 cursor-pointer">
+                            {% if i.image %}
+                                <img src="{{ i.image.url }}" alt="{{ i.name }}" loading="lazy"
+                                     class="dish-img h-full w-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out">
+                            {% else %}
+                                <div class="h-full w-full flex items-center justify-center text-eco-sage">
+                                    <i class="fa-solid fa-utensils text-3xl"></i>
+                                </div>
+                            {% endif %}
+
+                            <div class="absolute inset-0 bg-gradient-to-t from-eco-deep/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+                            {% if i.discount %}
+                                <span class="absolute top-3 left-3 px-3 py-1 bg-rose-600/95 backdrop-blur-xs text-white text-xs font-bold rounded-full shadow-sm">
+                                    -{{ i.discount }}%
+                                </span>
+                            {% endif %}
+
+                            {% if i.category %}
+                                <span class="absolute top-3 right-3 px-2.5 py-1 bg-white/90 backdrop-blur-md text-eco-deep text-[11px] font-semibold rounded-full shadow-2xs">
+                                    {{ i.category.name }}
+                                </span>
+                            {% endif %}
+
+                            <span class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-white/95 text-eco-deep text-xs font-bold shadow-md opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 flex items-center gap-1.5">
+                                <i class="fa-regular fa-eye text-eco-green"></i>
+                                <span>Подробнее</span>
+                            </span>
+                        </div>
+
+                        <!-- Описание -->
+                        <div class="px-1.5">
+                            <div class="flex justify-between items-start mb-2 gap-3">
+                                <h2 onclick="openDishModal(this.closest('.menu-item'))"
+                                    class="dish-title cursor-pointer font-bold text-lg text-eco-deep group-hover:text-eco-green transition-colors flex-1 leading-snug">
+                                    {{ i.name }}
+                                </h2>
+                                <div class="text-right flex flex-col items-end shrink-0">
+                                    {% if i.discount %}
+                                        <del class="text-xs text-gray-400 font-medium">{{ i.get_str_price }}</del>
+                                        <span class="text-base font-extrabold text-eco-green">{{ i.get_price }} сум</span>
+                                    {% else %}
+                                        <span class="text-base font-extrabold text-eco-green">{{ i.get_price }} сум</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <p class="dish-desc text-gray-600 text-sm mb-4 leading-relaxed line-clamp-2">{{ i.info }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Кнопка добавления в корзину через fetch -->
+                    <div class="px-1.5 pt-2 border-t border-eco-mint/80 flex items-center gap-2">
+                        <button type="button"
+                                onclick="spawnRipple(event, this); addToCart(`{% url 'add_cart' dish_id=i.id %}`, this)"
+                                class="btn-ripple flex-1 bg-eco-forest text-white py-3 px-4 rounded-xl font-semibold text-sm hover:bg-eco-deep active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 shadow-xs">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                            <span>В корзину</span>
+                        </button>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+
+            <!-- Состояние пустого поиска -->
+            <div id="empty-menu-msg" class="hidden text-center py-16 px-4 bg-white/70 rounded-3xl border border-dashed border-eco-sand mt-6">
+                <div class="w-14 h-14 rounded-2xl bg-eco-mintLight text-eco-green flex items-center justify-center text-xl mx-auto mb-3">
+                    <i class="fa-solid fa-seedling"></i>
+                </div>
+                <h3 class="font-bold text-lg text-eco-deep">Блюда не найдены</h3>
+                <p class="text-gray-500 text-sm mt-1 mb-4">Попробуйте изменить запрос или выбрать другую категорию.</p>
+                <button type="button" onclick="resetAllMenuFilters()"
+                        class="px-5 py-2.5 rounded-xl bg-eco-forest text-white text-xs font-bold hover:bg-eco-deep transition">
+                    Сбросить фильтры
+                </button>
+            </div>
+        </main>
+
+        <!-- Модальное окно Quick-View блюда -->
+        <div id="dish-modal" style="display: none;" onclick="if(event.target === this) closeDishModal()"
+             class="hidden fixed inset-0 z-[120] bg-eco-deep/55 backdrop-blur-xs items-center justify-center p-4 transition-opacity duration-200">
+            <div id="dish-modal-card" class="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl border border-eco-sand/70 transition-transform duration-300">
+                <div class="relative h-64 sm:h-72 bg-eco-mintLight">
+                    <img id="modal-dish-img" src="" alt="" class="w-full h-full object-cover">
+                    <button type="button" id="modal-close-btn" onclick="closeDishModal()" aria-label="Закрыть"
+                            class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white hover:bg-eco-mint text-eco-deep flex items-center justify-center shadow-md transition cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                    <span id="modal-dish-discount" class="hidden absolute top-4 left-4 px-3 py-1 bg-rose-600 text-white text-xs font-bold rounded-full shadow"></span>
+                </div>
+                <div class="p-6 sm:p-8">
+                    <div class="flex items-start justify-between gap-4 mb-3">
+                        <h3 id="modal-dish-title" class="font-editorial text-3xl font-bold text-eco-deep leading-tight"></h3>
+                        <span id="modal-dish-price" class="text-xl font-extrabold text-eco-green shrink-0"></span>
+                    </div>
+                    <p id="modal-dish-desc" class="text-gray-600 text-sm leading-relaxed mb-6"></p>
+
+                    <div class="flex items-center justify-between gap-4 pt-4 border-t border-eco-mint">
+                        <div class="text-xs text-eco-olive flex items-center gap-2">
+                            <i class="fa-solid fa-leaf text-eco-green"></i>
+                            <span>100% натуральные ингредиенты</span>
+                        </div>
+                        <button type="button" id="modal-add-btn"
+                                class="btn-ripple bg-eco-forest text-white px-6 py-3 rounded-xl font-semibold text-sm hover:bg-eco-deep transition flex items-center gap-2 shadow-md">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                            <span>Добавить в корзину</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="bg-eco-deep text-white py-12 mt-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-eco-sand/80 text-sm">
+                <p>© 2026 Эко-ресторан «GreenSea». Все права защищены.</p>
+            </div>
+        </footer>
+
+        <script>
+            (function () {
+                const CSRF_TOKEN = '{{ csrf_token }}';
+                let currentCategory = 'all';
+
+                function moveCategoryIndicator(activeBtn) {
+                    const indicator = document.getElementById('cat-pill-indicator');
+                    const wrap = document.getElementById('category-tabs-wrap');
+                    if (!indicator || !wrap || !activeBtn) return;
+
+                    const isWrapped = wrap.offsetHeight > 56;
+                    if (isWrapped) {
+                        indicator.style.opacity = '0';
+                        document.querySelectorAll('.category-btn').forEach(b => {
+                            const isCur = b === activeBtn;
+                            b.classList.toggle('bg-eco-forest', isCur);
+                            b.classList.toggle('text-white', isCur);
+                            b.classList.toggle('text-eco-deep', !isCur);
+                        });
+                        return;
+                    }
+
+                    indicator.style.opacity = '1';
+                    document.querySelectorAll('.category-btn').forEach(b => {
+                        b.classList.remove('bg-eco-forest');
+                        b.classList.toggle('text-white', b === activeBtn);
+                        b.classList.toggle('text-eco-deep', b !== activeBtn);
+                    });
+
+                    const wrapRect = wrap.getBoundingClientRect();
+                    const btnRect = activeBtn.getBoundingClientRect();
+                    indicator.style.width = `${btnRect.width}px`;
+                    indicator.style.transform = `translateX(${btnRect.left - wrapRect.left - 4}px)`;
+                }
+
+                window.selectCategory = function (categorySlug, btnEl) {
+                    currentCategory = categorySlug;
+                    document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
+                    if (btnEl) {
+                        btnEl.classList.add('active');
+                        moveCategoryIndicator(btnEl);
+                    }
+                    window.applyMenuFilters();
+                };
+
+                window.clearMenuSearch = function () {
+                    const input = document.getElementById('menu-search');
+                    if (input) {
+                        input.value = '';
+                        input.focus();
+                    }
+                    window.applyMenuFilters();
+                };
+
+                window.resetAllMenuFilters = function () {
+                    const input = document.getElementById('menu-search');
+                    if (input) input.value = '';
+                    const firstBtn = document.querySelector('.category-btn[data-cat="all"]');
+                    window.selectCategory('all', firstBtn);
+                };
+
+                window.applyMenuFilters = function () {
+                    const searchInput = document.getElementById('menu-search');
+                    const clearBtn = document.getElementById('clear-search-btn');
+                    const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+                    if (clearBtn) clearBtn.classList.toggle('hidden', query.length === 0);
+
+                    let visibleIndex = 0;
+                    document.querySelectorAll('.menu-item').forEach(item => {
+                        const matchesCat = currentCategory === 'all' || item.dataset.category === currentCategory;
+                        const titleText = (item.dataset.name || '').toLowerCase();
+                        const descText = (item.dataset.info || '').toLowerCase();
+                        const matchesQuery = !query || titleText.includes(query) || descText.includes(query);
+
+                        const show = matchesCat && matchesQuery;
+                        if (show) {
+                            item.style.display = 'flex';
+                            item.classList.remove('card-visible');
+                            const delay = Math.min(visibleIndex * 45, 360);
+                            setTimeout(() => item.classList.add('card-visible'), 20 + delay);
+                            visibleIndex++;
+                        } else {
+                            item.classList.remove('card-visible');
+                            item.style.display = 'none';
+                        }
+                    });
+
+                    const countEl = document.getElementById('visible-dishes-count');
+                    if (countEl) countEl.textContent = visibleIndex;
+
+                    const emptyMsg = document.getElementById('empty-menu-msg');
+                    if (emptyMsg) emptyMsg.classList.toggle('hidden', visibleIndex > 0);
+                };
+
+                window.sortMenuItems = function (mode) {
+                    const grid = document.getElementById('menu-grid');
+                    if (!grid) return;
+                    const cards = Array.from(grid.querySelectorAll('.menu-item'));
+
+                    const parseNum = (val) => Number(String(val || '0').replace(/[^\d.]/g, '')) || 0;
+
+                    cards.sort((a, b) => {
+                        if (mode === 'price-asc') return parseNum(a.dataset.price) - parseNum(b.dataset.price);
+                        if (mode === 'price-desc') return parseNum(b.dataset.price) - parseNum(a.dataset.price);
+                        if (mode === 'discount') return parseNum(b.dataset.discount) - parseNum(a.dataset.discount);
+                        return 0;
+                    });
+
+                    cards.forEach(c => grid.appendChild(c));
+                    window.applyMenuFilters();
+                };
+
+                window.openDishModal = function (cardEl) {
+                    if (!cardEl) return;
+                    const modal = document.getElementById('dish-modal');
+                    if (!modal) return;
+
+                    const imgEl = document.getElementById('modal-dish-img');
+                    const imgUrl = cardEl.dataset.image || '';
+                    if (imgUrl) {
+                        imgEl.src = imgUrl;
+                        imgEl.classList.remove('hidden');
+                    } else {
+                        imgEl.removeAttribute('src');
+                        imgEl.classList.add('hidden');
+                    }
+
+                    document.getElementById('modal-dish-title').textContent = cardEl.dataset.name || '';
+                    document.getElementById('modal-dish-desc').textContent = cardEl.dataset.info || '';
+                    document.getElementById('modal-dish-price').textContent = `${cardEl.dataset.price} сум`;
+
+                    const discBadge = document.getElementById('modal-dish-discount');
+                    const discVal = Number(cardEl.dataset.discount || 0);
+                    if (discVal > 0) {
+                        discBadge.textContent = `-${discVal}%`;
+                        discBadge.classList.remove('hidden');
+                    } else {
+                        discBadge.classList.add('hidden');
+                    }
+
+                    const addBtn = document.getElementById('modal-add-btn');
+                    addBtn.onclick = (e) => {
+                        window.spawnRipple(e, addBtn);
+                        window.addToCart(cardEl.dataset.url, addBtn, cardEl);
+                    };
+
+                    modal.classList.remove('hidden');
+                    modal.style.display = 'flex';
+                    requestAnimationFrame(() => {
+                        modal.classList.add('is-open');
+                    });
+                };
+
+                window.closeDishModal = function () {
+                    const modal = document.getElementById('dish-modal');
+                    if (!modal) return;
+                    modal.classList.remove('is-open');
+                    modal.classList.add('hidden');
+                    modal.style.display = 'none';
+                };
+
+                document.addEventListener('keydown', function onEscKey(e) {
+                    if (e.key === 'Escape') {
+                        window.closeDishModal();
+                    }
+                });
+
+                function animateFlyToCart(sourceEl) {
+                    const cartBtn = document.getElementById('navbar-cart-btn');
+                    if (!sourceEl || !cartBtn) return;
+
+                    const card = sourceEl.closest('.menu-item');
+                    const imgEl = card ? card.querySelector('.dish-img') : null;
+                    const startRect = (imgEl || sourceEl).getBoundingClientRect();
+                    const endRect = cartBtn.getBoundingClientRect();
+
+                    const flyer = document.createElement('div');
+                    flyer.style.position = 'fixed';
+                    flyer.style.left = `${startRect.left + startRect.width / 2 - 18}px`;
+                    flyer.style.top = `${startRect.top + startRect.height / 2 - 18}px`;
+                    flyer.style.width = '36px';
+                    flyer.style.height = '36px';
+                    flyer.style.borderRadius = '9999px';
+                    flyer.style.zIndex = '9999';
+                    flyer.style.pointerEvents = 'none';
+                    flyer.style.boxShadow = '0 10px 25px rgba(35, 83, 71, 0.35)';
+                    flyer.style.transition = 'all 0.65s cubic-bezier(0.22, 1, 0.36, 1)';
+                    flyer.style.background = imgEl && imgEl.src
+                        ? `url("${imgEl.src}") center/cover no-repeat`
+                        : '#235347';
+
+                    document.body.appendChild(flyer);
+
+                    requestAnimationFrame(() => {
+                        flyer.style.left = `${endRect.left + endRect.width / 2 - 10}px`;
+                        flyer.style.top = `${endRect.top + endRect.height / 2 - 10}px`;
+                        flyer.style.width = '18px';
+                        flyer.style.height = '18px';
+                        flyer.style.opacity = '0.2';
+                    });
+
+                    setTimeout(() => flyer.remove(), 680);
+                }
+
+                window.addToCart = async function (url, btnEl, cardOverride) {
+                    if (!btnEl || btnEl.disabled) return;
+                    btnEl.disabled = true;
+
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': CSRF_TOKEN,
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+                        const data = await response.json();
+
+                        if (response.ok && data.ok) {
+                            animateFlyToCart(cardOverride || btnEl);
+
+                            const badge = document.getElementById('cart-badge');
+                            if (badge && typeof data.cart_count !== 'undefined') {
+                                badge.textContent = data.cart_count;
+                                badge.classList.remove('badge-pop');
+                                void badge.offsetWidth;
+                                badge.classList.add('badge-pop');
+                            }
+
+                            const labelSpan = btnEl.querySelector('span');
+                            const iconEl = btnEl.querySelector('i');
+                            const originalText = labelSpan ? labelSpan.textContent : 'В корзину';
+
+                            btnEl.classList.remove('bg-eco-forest');
+                            btnEl.classList.add('bg-emerald-700');
+                            if (labelSpan) labelSpan.textContent = 'В корзине';
+                            if (iconEl) iconEl.className = 'fa-solid fa-check text-xs';
+
+                            if (window.showToast) {
+                                window.showToast('Блюдо добавлено в корзину');
+                            }
+
+                            setTimeout(() => {
+                                btnEl.classList.remove('bg-emerald-700');
+                                btnEl.classList.add('bg-eco-forest');
+                                if (labelSpan) labelSpan.textContent = originalText;
+                                if (iconEl) iconEl.className = 'fa-solid fa-plus text-xs';
+                                btnEl.disabled = false;
+                            }, 950);
+                        } else {
+                            if (window.showToast) window.showToast(data.error || 'Не удалось добавить блюдо', 'error');
+                            btnEl.disabled = false;
+                        }
+                    } catch (err) {
+                        console.error('Ошибка при добавлении в корзину:', err);
+                        if (window.showToast) window.showToast('Ошибка сети при добавлении', 'error');
+                        btnEl.disabled = false;
+                    }
+                };
+
+                window.spawnRipple = function (event, btn) {
+                    if (!btn) return;
+                    const rect = btn.getBoundingClientRect();
+                    const circle = document.createElement('span');
+                    const diameter = Math.max(rect.width, rect.height);
+                    circle.className = 'ripple-circle';
+                    circle.style.width = circle.style.height = `${diameter}px`;
+                    circle.style.left = `${event.clientX - rect.left - diameter / 2}px`;
+                    circle.style.top = `${event.clientY - rect.top - diameter / 2}px`;
+                    btn.appendChild(circle);
+                    setTimeout(() => circle.remove(), 580);
+                };
+
+                function bindParallaxLeaves() {
+                    const leaves = document.querySelectorAll('.floating-leaf, .floating-leaf-alt');
+                    if (!leaves.length) return;
+                    window.addEventListener('scroll', () => {
+                        const y = window.scrollY || 0;
+                        leaves.forEach((leaf, idx) => {
+                            const speed = (idx % 2 === 0 ? 0.08 : -0.06);
+                            leaf.style.marginTop = `${y * speed}px`;
+                        });
+                    }, { passive: true });
+                }
+
+                function bindCardTiltEffects() {
+                    document.querySelectorAll('.menu-item').forEach(card => {
+                        if (card.dataset.tiltBound) return;
+                        card.dataset.tiltBound = '1';
+
+                        card.addEventListener('mousemove', (e) => {
+                            const rect = card.getBoundingClientRect();
+                            const x = (e.clientX - rect.left) / rect.width - 0.5;
+                            const y = (e.clientY - rect.top) / rect.height - 0.5;
+                            card.style.transform = `perspective(700px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-6px)`;
+                        });
+                        card.addEventListener('mouseleave', () => {
+                            card.style.transform = '';
+                        });
+                    });
+                }
+
+                function bootMenuPage() {
+                    window.closeDishModal();
+                    const activeBtn = document.querySelector('.category-btn.active');
+                    if (activeBtn) moveCategoryIndicator(activeBtn);
+                    window.applyMenuFilters();
+                    bindCardTiltEffects();
+                    bindParallaxLeaves();
+                }
+
+                window.addEventListener('resize', () => {
+                    const activeBtn = document.querySelector('.category-btn.active');
+                    if (activeBtn) moveCategoryIndicator(activeBtn);
+                });
+
+                bootMenuPage();
+            })();
+        </script>
+    </div>
+</body>
+</html>

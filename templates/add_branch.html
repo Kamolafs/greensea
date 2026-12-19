@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Добавить филиал — GreenSea</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              eco: { mint: '#F2F7F4', mintLight: '#E8F3EE', sage: '#8EB69B', green: '#2C5E43', forest: '#235347', deep: '#1A382B', olive: '#657B57', sand: '#E5DEC9', wood: '#A67B5B' }
+            }
+          }
+        }
+      }
+    </script>
+</head>
+<body class="bg-eco-mint text-eco-deep font-sans antialiased">
+
+    {% include 'partials/navbar.html' %}
+
+    <main class="max-w-2xl mx-auto px-4 py-14">
+        <div class="bg-white rounded-3xl p-7 sm:p-9 border border-eco-sand/60 shadow-sm">
+            <div class="mb-6 pb-4 border-b border-eco-mint">
+                <span class="inline-block bg-eco-mintLight text-eco-green text-xs font-bold px-3 py-1 rounded-full mb-2">
+                    Управление сетью
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-bold">Добавить новый филиал</h1>
+                <p class="text-gray-600 text-sm mt-1">Заполните данные для открытия нового эко-ресторана в сети GreenSea.</p>
+            </div>
+
+            <!-- Встроенное уведомление об успешном сохранении -->
+            <div id="branch-toast" class="hidden mb-5 bg-eco-green text-white px-4 py-3.5 rounded-2xl shadow-sm flex items-center gap-3">
+                <i class="fa-solid fa-circle-check text-lg"></i>
+                <span class="text-sm font-medium">Филиал успешно добавлен! Переходим к списку ресторанов...</span>
+            </div>
+
+            <form method="POST" onsubmit="handleBranchSubmit(event)" class="space-y-5">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Название филиала</label>
+                    <input type="text" name="name" required placeholder="Например: GreenSea Botanical Park"
+                           class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Адрес</label>
+                    <input type="text" name="address" required placeholder="Улица, номер дома, ориентир"
+                           class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Время открытия</label>
+                        <input type="time" name="open_time" value="09:00"
+                               class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Время закрытия</label>
+                        <input type="time" name="close_time" value="23:00"
+                               class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Телефон для брони</label>
+                    <input type="tel" name="phone" placeholder="+998 (90) 123-45-67"
+                           class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green text-sm">
+                </div>
+
+                <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                    <button type="submit" class="flex-1 bg-eco-forest text-white py-3.5 rounded-xl font-bold hover:bg-eco-deep transition shadow-md flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span>Сохранить и опубликовать</span>
+                    </button>
+                    <a href="{% url 'branch' %}" class="px-6 py-3.5 rounded-xl border border-eco-sand text-center text-sm font-semibold text-eco-deep hover:bg-eco-mintLight transition">
+                        Отмена
+                    </a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        function handleBranchSubmit(event) {
+            event.preventDefault();
+            document.getElementById('branch-toast').classList.remove('hidden');
+            setTimeout(() => {
+                window.location.href = "{% url 'branch' %}";
+            }, 1100);
+        }
+    </script>
+</body>
+</html>

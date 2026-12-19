@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оформление заказа — GreenSea</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              eco: { mint: '#F2F7F4', mintLight: '#E8F3EE', sage: '#8EB69B', green: '#2C5E43', forest: '#235347', deep: '#1A382B', olive: '#657B57', sand: '#E5DEC9', wood: '#A67B5B' }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+        .cart-row-item {
+            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+        }
+        .cart-row-item.removing {
+            opacity: 0;
+            transform: translateX(24px) scale(0.97);
+        }
+    </style>
+</head>
+<body class="bg-eco-mint text-eco-deep font-sans antialiased min-h-screen flex flex-col justify-between">
+
+    {% include 'partials/navbar.html' %}
+
+    <div id="spa-root" class="flex-grow flex flex-col justify-between">
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full flex-grow">
+            <!-- Заголовок страницы -->
+            <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 gs-reveal">
+                <div>
+                    <span class="inline-block bg-eco-mintLight text-eco-green border border-eco-sand px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-2">
+                        Эко-доставка GreenSea
+                    </span>
+                    <h1 class="font-editorial text-4xl sm:text-5xl font-bold">Корзина и оформление заказа</h1>
+                    <p class="text-gray-600 mt-1 text-sm sm:text-base">Проверьте выбранные блюда и укажите удобный адрес доставки.</p>
+                </div>
+                <a href="{% url 'menu' %}" data-spa-link class="inline-flex items-center gap-2 text-sm font-semibold text-eco-green hover:text-eco-deep transition">
+                    <i class="fa-solid fa-arrow-left text-xs"></i>
+                    <span>Вернуться в меню</span>
+                </a>
+            </div>
+
+            {% if messages %}
+                <div class="mb-6 space-y-2">
+                    {% for message in messages %}
+                        <div class="bg-eco-green text-white px-5 py-4 rounded-2xl shadow-sm flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-circle-check text-xl"></i>
+                                <span class="font-medium">{{ message }}</span>
+                            </div>
+                            <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
+                <!-- Левая колонка: Состав заказа и Форма -->
+                <div class="lg:col-span-2 space-y-6">
+
+                    <!-- Состав заказа -->
+                    <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-xs border border-eco-sand/60 gs-reveal">
+                        <h2 class="text-xl font-bold mb-5 border-b border-eco-mint pb-3.5 flex items-center justify-between">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-bag-shopping text-eco-green text-base"></i>
+                                <span>Ваш выбор</span>
+                            </span>
+                            <span id="cart-items-badge" class="text-xs font-bold bg-eco-mintLight text-eco-green px-3 py-1 rounded-full">
+                                {{ c_count|default:"0" }} поз.
+                            </span>
+                        </h2>
+
+                        <div id="cart-items-list" class="space-y-4">
+                            {% for i in dishes %}
+                                <div id="cart-row-{{ i.id }}" data-cart-id="{{ i.id }}"
+                                     class="cart-row-item bg-eco-mintLight/75 rounded-2xl p-4 border border-eco-sand/50 flex flex-col sm:flex-row items-center justify-between gap-4 hover:border-eco-sage">
+                                    <div class="flex items-center space-x-4 w-full sm:w-auto">
+                                        {% if i.dish.image %}
+                                        <img src="{{ i.dish.image.url }}" alt="{{ i.dish.name }}" class="w-20 h-20 sm:w-24 sm:h-24 object-cover rounded-xl bg-white border border-eco-sand/40 flex-shrink-0">
+                                        {% endif %}
+                                        <div>
+                                            <h3 class="font-bold text-eco-deep text-base sm:text-lg leading-snug">{{ i.dish.name }}</h3>
+                                            <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500 mt-1">
+                                                {% if i.dish.category %}
+                                                    <span class="bg-white/80 border border-eco-sand/60 text-eco-olive font-semibold px-2 py-0.5 rounded-md">
+                                                        {{ i.dish.category.name }}
+                                                    </span>
+                                                {% endif %}
+                                                <span>{{ i.dish.get_price }} сум / шт.</span>
+                                            </div>
+                                            <span data-role="item-total" class="text-sm font-extrabold text-eco-green mt-1.5 block">{{ i.get_total_price }} сум</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4 sm:gap-5">
+                                        <!-- Переключатель количества -->
+                                        <div class="flex items-center bg-white border border-eco-sand rounded-xl px-1.5 py-1 shadow-2xs">
+                                            <button type="button" data-cart-id="{{ i.id }}"
+                                                    class="js-cart-minus w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:bg-eco-mint hover:text-eco-deep transition font-bold">-</button>
+                                            <span data-role="qty" class="px-3.5 font-bold text-eco-deep text-sm">{{ i.quantity }}</span>
+                                            <button type="button" data-cart-id="{{ i.id }}"
+                                                    class="js-cart-plus w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:bg-eco-mint hover:text-eco-deep transition font-bold">+</button>
+                                        </div>
+
+                                        <!-- Итоговая цена элемента -->
+                                        <span data-role="item-total" class="font-extrabold text-eco-deep text-base sm:text-lg whitespace-nowrap">{{ i.get_total_price }} сум</span>
+
+                                        <!-- Кнопка удаления -->
+                                        <button type="button" data-cart-id="{{ i.id }}" title="Удалить блюдо"
+                                                class="js-cart-remove w-9 h-9 rounded-xl bg-white/80 hover:bg-red-50 text-gray-400 hover:text-red-500 border border-eco-sand/40 flex items-center justify-center transition">
+                                            <i class="fa-solid fa-trash-can text-sm"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <div id="empty-cart-box" class="text-center py-10 px-4 bg-eco-mint/40 rounded-2xl border border-dashed border-eco-sand">
+                                    <div class="w-14 h-14 rounded-2xl bg-white text-eco-green flex items-center justify-center text-2xl mx-auto mb-3 shadow-xs">
+                                        <i class="fa-solid fa-basket-shopping"></i>
+                                    </div>
+                                    <h3 class="font-bold text-lg text-eco-deep">В корзине пока пусто</h3>
+                                    <p class="text-sm text-gray-600 mt-1 mb-5">Добавьте свежие блюда и напитки из нашего эко-меню.</p>
+                                    <a href="{% url 'menu' %}" data-spa-link class="inline-flex items-center gap-2 bg-eco-forest text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-eco-deep transition">
+                                        <span>Перейти в меню</span>
+                                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                                    </a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Форма доставки -->
+                    <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-xs border border-eco-sand/60 gs-reveal">
+                        <h2 class="text-xl font-bold mb-5 border-b border-eco-mint pb-3.5 flex items-center gap-2.5">
+                            <i class="fa-solid fa-truck-fast text-eco-green text-base"></i>
+                            <span>Данные доставки</span>
+                        </h2>
+
+                        <form id="order-form" method="POST" action="" class="space-y-4">
+                            {% csrf_token %}
+                               {% if form.errors %}
+                                   <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs space-y-1">
+                                       {% for field, errors in form.errors.items %}
+                                           {% for error in errors %}
+                                               <p>• {{ error }}</p>
+                                           {% endfor %}
+                                       {% endfor %}
+                                   </div>
+                               {% endif %}
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Ваше имя *</label>
+                                    <input type="text" name="name" required placeholder="Али"
+                                           class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green transition text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Номер телефона *</label>
+                                    <input type="tel" name="phone" required placeholder="+998 90 123 45 67"
+                                           class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green transition text-sm">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Адрес доставки *</label>
+                                <input type="text" name="address" required placeholder="ул. Амира Темура, дом 10, кв. 25"
+                                       class="w-full px-4 py-3 rounded-xl border border-eco-sand bg-eco-mint/30 focus:outline-none focus:border-eco-green transition text-sm">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-2">Способ оплаты</label>
+                                <div class="grid grid-cols-3 gap-3">
+                                    <label class="payment-option flex items-center justify-center gap-2 p-3.5 border border-eco-green bg-eco-mintLight/80 rounded-xl cursor-pointer transition">
+                                        <input type="radio" name="payment_method" value="cash" checked onchange="highlightPayment(this)" class="accent-eco-green">
+                                        <span class="text-sm font-semibold">Наличными</span>
+                                    </label>
+                                    <label class="payment-option flex items-center justify-center gap-2 p-3.5 border border-eco-sand rounded-xl cursor-pointer hover:bg-eco-mintLight/50 transition">
+                                        <input type="radio" name="payment_method" value="payme" onchange="highlightPayment(this)" class="accent-eco-green">
+                                        <span class="text-sm font-semibold">Payme</span>
+                                    </label>
+                                    <label class="payment-option flex items-center justify-center gap-2 p-3.5 border border-eco-sand rounded-xl cursor-pointer hover:bg-eco-mintLight/50 transition">
+                                        <input type="radio" name="payment_method" value="click" onchange="highlightPayment(this)" class="accent-eco-green">
+                                        <span class="text-sm font-semibold">Click</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Итоговый расчет -->
+                <div class="lg:col-span-1 gs-reveal">
+                    <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-xs border border-eco-sand/60 sticky top-24 space-y-5">
+                        <h2 class="text-xl font-bold border-b border-eco-mint pb-3.5">Сумма заказа</h2>
+
+                        <div class="space-y-3 text-sm text-gray-600">
+                            <div class="flex justify-between">
+                                <span>Товары (<span id="summary-count">{{ c_count|default:"0" }}</span> шт):</span>
+                                <span id="summary-abs-total" class="font-semibold text-eco-deep">{{ abs_total_price }} сум</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span>Био-упаковка из крафта:</span>
+                                <span class="text-eco-green font-semibold bg-eco-mintLight px-2.5 py-0.5 rounded-full text-xs">Бесплатно</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Доставка по городу:</span>
+                                <span class="text-eco-deep font-semibold">{{ delivery }} сум</span>
+                            </div>
+                        </div>
+
+                        <div id="summary-total-box" class="border-t border-eco-mint pt-4 flex justify-between items-center">
+                            {% if dishes %}
+                                <span id="summary-total-label" class="font-bold text-base text-eco-deep">Итого к оплате:</span>
+                                <span id="summary-total" class="font-extrabold text-2xl text-eco-green">{{ with_delivery }} сум</span>
+                            {% else %}
+                                <span id="summary-total-label" class="font-bold text-lg text-gray-400">Корзина пуста</span>
+                                <span id="summary-total" class="font-extrabold text-2xl text-eco-green hidden"></span>
+                            {% endif %}
+                        </div>
+
+                        <button id="submit-order-btn" type="submit" form="order-form" {% if not dishes %}disabled{% endif %}
+                                class="w-full bg-eco-forest text-white py-3.5 rounded-xl font-bold hover:bg-eco-deep transition shadow-md hover:shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-eco-forest">
+                            <i class="fa-solid fa-leaf text-sm"></i>
+                            <span>Подтвердить и заказать</span>
+                        </button>
+
+
+                        <div class="p-3.5 rounded-2xl bg-eco-mint/60 border border-eco-sand/50 text-xs text-eco-olive flex items-start gap-2.5">
+                            <i class="fa-solid fa-shield-heart text-eco-green mt-0.5"></i>
+                            <span>Доставляем в термосумках в течение 40–55 минут с сохранением свежести блюд.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-eco-deep text-white py-8 mt-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-eco-sand/80 text-sm">
+                <p>© 2026 Эко-ресторан «GreenSea». Все права защищены.</p>
+            </div>
+        </footer>
+
+        <script>
+            (function () {
+                const CSRF_TOKEN = '{{ csrf_token }}';
+
+                window.highlightPayment = function (radioEl) {
+                    document.querySelectorAll('.payment-option').forEach(label => {
+                        label.classList.remove('border-eco-green', 'bg-eco-mintLight/80');
+                        label.classList.add('border-eco-sand');
+                    });
+                    const parent = radioEl.closest('.payment-option');
+                    if (parent) {
+                        parent.classList.remove('border-eco-sand');
+                        parent.classList.add('border-eco-green', 'bg-eco-mintLight/80');
+                    }
+                };
+
+                function updateSummaryUI(data) {
+                    const submitBtn = document.getElementById('submit-order-btn');
+                    if (submitBtn) {
+                        submitBtn.disabled = Boolean(data.is_empty);
+                    }
+
+                    const navBadge = document.getElementById('cart-badge');
+                    if (navBadge && data.cart_count !== undefined) {
+                        navBadge.textContent = data.cart_count;
+                        navBadge.classList.remove('badge-pop');
+                        void navBadge.offsetWidth;
+                        navBadge.classList.add('badge-pop');
+                    }
+
+                    const itemsBadge = document.getElementById('cart-items-badge');
+                    if (itemsBadge && data.cart_count !== undefined) {
+                        itemsBadge.textContent = `${data.cart_count} поз.`;
+                    }
+
+                    const summaryCount = document.getElementById('summary-count');
+                    if (summaryCount && data.cart_count !== undefined) {
+                        summaryCount.textContent = data.cart_count;
+                    }
+
+                    const absTotalEl = document.getElementById('summary-abs-total');
+                    if (absTotalEl && data.abs_total !== undefined) {
+                        absTotalEl.textContent = `${data.abs_total} сум`;
+                    }
+
+                    const totalLabel = document.getElementById('summary-total-label');
+                    const totalEl = document.getElementById('summary-total');
+
+                    if (data.is_empty) {
+                        if (totalLabel) {
+                            totalLabel.textContent = 'Корзина пуста';
+                            totalLabel.className = 'font-bold text-lg text-gray-400';
+                        }
+                        if (totalEl) {
+                            totalEl.textContent = '';
+                            totalEl.classList.add('hidden');
+                        }
+                        const listEl = document.getElementById('cart-items-list');
+                        if (listEl && !document.getElementById('empty-cart-box')) {
+                            listEl.innerHTML = `
+                                <div id="empty-cart-box" class="text-center py-10 px-4 bg-eco-mint/40 rounded-2xl border border-dashed border-eco-sand">
+                                    <div class="w-14 h-14 rounded-2xl bg-white text-eco-green flex items-center justify-center text-2xl mx-auto mb-3 shadow-xs">
+                                        <i class="fa-solid fa-basket-shopping"></i>
+                                    </div>
+                                    <h3 class="font-bold text-lg text-eco-deep">В корзине пока пусто</h3>
+                                    <p class="text-sm text-gray-600 mt-1 mb-5">Добавьте свежие блюда и напитки из нашего эко-меню.</p>
+                                    <a href="{% url 'menu' %}" data-spa-link class="inline-flex items-center gap-2 bg-eco-forest text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-eco-deep transition">
+                                        <span>Перейти в меню</span>
+                                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                                    </a>
+                                </div>
+                            `;
+                        }
+                    } else {
+                        if (totalLabel) {
+                            totalLabel.textContent = 'Итого к оплате:';
+                            totalLabel.className = 'font-bold text-base text-eco-deep';
+                        }
+                        if (totalEl && data.with_delivery !== undefined) {
+                            totalEl.textContent = `${data.with_delivery} сум`;
+                            totalEl.classList.remove('hidden');
+                        }
+                    }
+                }
+
+                async function sendCartAction(url, cartId) {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': CSRF_TOKEN,
+                        },
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok || !data.ok) {
+                        console.error('Ошибка обновления корзины:', data);
+                        return;
+                    }
+
+                    const row = document.getElementById(`cart-row-${cartId}`);
+
+                    if (data.removed) {
+                        if (row) {
+                            row.classList.add('removing');
+                            setTimeout(() => {
+                                row.remove();
+                                updateSummaryUI(data);
+                            }, 280);
+                        } else {
+                            updateSummaryUI(data);
+                        }
+                        if (window.showToast) window.showToast('Позиция удалена из корзины');
+                    } else {
+                        if (row) {
+                            const qtyEl = row.querySelector('[data-role="qty"]');
+                            if (qtyEl) qtyEl.textContent = data.quantity;
+
+                            row.querySelectorAll('[data-role="item-total"]').forEach(el => {
+                                el.textContent = `${data.item_total} сум`;
+                            });
+                        }
+                        updateSummaryUI(data);
+                    }
+                }
+
+                document.querySelectorAll('.js-cart-plus').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const cartId = btn.dataset.cartId;
+                        sendCartAction(`/cart/plus/${cartId}/`, cartId);
+                    });
+                });
+
+                document.querySelectorAll('.js-cart-minus').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const cartId = btn.dataset.cartId;
+                        sendCartAction(`/cart/minus/${cartId}/`, cartId);
+                    });
+                });
+
+                document.querySelectorAll('.js-cart-remove').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const cartId = btn.dataset.cartId;
+                        sendCartAction(`/cart/remove/${cartId}/`, cartId);
+                    });
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>

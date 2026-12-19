@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D-бронирование столика — GreenSea</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              eco: {
+                mint: '#F2F7F4',
+                mintLight: '#E8F3EE',
+                sage: '#8EB69B',
+                green: '#2C5E43',
+                forest: '#235347',
+                deep: '#1A382B',
+                olive: '#657B57',
+                sand: '#E5DEC9',
+                wood: '#C8A27C'
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 80px);
+            min-height: 700px;
+            background: radial-gradient(circle at 50% 25%, #F4F9F6 0%, #D9EAE0 100%);
+            overflow: hidden;
+            user-select: none;
+            touch-action: pan-y;
+        }
+
+        #canvas-container.terrace-mode {
+            background: radial-gradient(circle at 50% 15%, #FFFDF2 0%, #D8F0DB 52%, #B5DEC0 100%);
+        }
+
+        /* Мягкая кинематографичная шторка при переходе через дверь Зал <-> Терраса */
+        #zone-transition-veil {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.45), rgba(226,242,233,0.88));
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 18;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #zone-transition-veil.active {
+            opacity: 1;
+        }
+
+        /* 3D-бейджи над столиками */
+        .table-badge {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.24s ease,
+                        background-color 0.24s ease,
+                        opacity 0.24s ease;
+            z-index: 15;
+            backdrop-filter: blur(10px);
+        }
+
+        .table-badge:hover,
+        .table-badge.hovered {
+            transform: translate(-50%, -115%) scale(1.08);
+            z-index: 25;
+            box-shadow: 0 12px 26px rgba(26, 56, 43, 0.22);
+        }
+
+        .table-badge.active {
+            transform: translate(-50%, -118%) scale(1.11);
+            background-color: #235347 !important;
+            color: #ffffff !important;
+            border-color: #A7F3D0 !important;
+            box-shadow: 0 14px 30px rgba(35, 83, 71, 0.45);
+            z-index: 30;
+        }
+
+        .table-badge.occupied {
+            cursor: not-allowed;
+            opacity: 0.88;
+        }
+
+        /* Выезжающая панель бронирования */
+        .booking-panel {
+            transform: translateX(106%);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+        }
+
+        .booking-panel.open {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Кнопка-портал для быстрого перехода Зал <-> Терраса */
+        .zone-portal-btn {
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .zone-portal-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 12px 28px rgba(35, 83, 71, 0.22);
+        }
+    </style>
+</head>
+<body class="bg-eco-mint text-eco-deep font-sans antialiased">
+
+    {% include 'partials/navbar.html' %}
+
+    <main id="canvas-container">
+
+        <!-- Верхняя HUD-панель -->
+        <div class="absolute top-4 left-4 right-4 z-30 max-w-[1440px] mx-auto pointer-events-none flex flex-col gap-2.5">
+
+            <div class="pointer-events-auto bg-white/88 backdrop-blur-xl rounded-3xl px-5 sm:px-6 py-3.5 border border-white shadow-lg flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-between xl:justify-start gap-3.5">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-eco-green">Интерактивный 3D-зал GreenSea</span>
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-bold text-eco-deep leading-tight">
+                            Выберите свой идеальный столик
+                        </h1>
+                    </div>
+
+                    <!-- Счётчики свободных / занятых столиков -->
+                    <div id="stats-pill" class="flex items-center gap-2.5 bg-eco-mint/95 border border-eco-sand/80 px-3.5 py-1.5 rounded-2xl text-xs font-semibold transition-opacity duration-200">
+                        <span class="inline-flex items-center gap-1.5 text-emerald-700">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            Свободно: <strong id="stat-free-count">0</strong>
+                        </span>
+                        <span class="text-eco-sand">|</span>
+                        <span class="inline-flex items-center gap-1.5 text-rose-700">
+                            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                            Занято: <strong id="stat-busy-count">0</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Фильтры -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="live-branch" onchange="refreshLiveAvailability()"
+                            class="px-3.5 py-2 rounded-2xl bg-eco-mint/90 border border-eco-sand text-xs font-bold text-eco-deep focus:outline-none focus:border-eco-green cursor-pointer">
+                        {% for b in branches %}
+                            <option value="{{ b.id }}" {% if b.id == selected_branch_id %}selected{% endif %}>
+                                {{ b.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <input type="date" id="live-date" value="{{ default_date }}" onchange="refreshLiveAvailability()"
+                           class="px-3 py-1.5 rounded-2xl bg-eco-mint/90 border border-eco-sand text-xs font-bold text-eco-deep focus:outline-none focus:border-eco-green">
+                    <input type="time" id="live-time" value="{{ default_time }}" onchange="refreshLiveAvailability()"
+                           class="px-3 py-1.5 rounded-2xl bg-eco-mint/90 border border-eco-sand text-xs font-bold text-eco-deep focus:outline-none focus:border-eco-green">
+
+                    <div class="inline-flex bg-eco-mint p-1 rounded-2xl border border-eco-sage/40">
+                        <button type="button" id="btn-hall" onclick="switchZone('hall')"
+                                class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-eco-forest text-white transition shadow-sm">
+                            <i class="fa-solid fa-door-open mr-1"></i>Зал (<span id="hall-count">0</span>)
+                        </button>
+                        <button type="button" id="btn-terrace" onclick="switchZone('terrace')"
+                                class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-eco-olive hover:text-eco-deep transition">
+                            <i class="fa-solid fa-sun mr-1"></i>Терраса (<span id="terrace-count">0</span>)
+                        </button>
+                    </div>
+
+                    <div class="inline-flex bg-eco-mint/70 p-1 rounded-2xl border border-eco-sand">
+                        <button type="button" data-filter="all" onclick="setGuestFilter('all', this)"
+                                class="filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-white text-eco-deep shadow-sm transition">Все</button>
+                        <button type="button" data-filter="2" onclick="setGuestFilter(2, this)"
+                                class="filter-btn px-2.5 py-1 rounded-xl text-xs font-semibold text-eco-olive hover:text-eco-deep transition">2</button>
+                        <button type="button" data-filter="4" onclick="setGuestFilter(4, this)"
+                                class="filter-btn px-2.5 py-1 rounded-xl text-xs font-semibold text-eco-olive hover:text-eco-deep transition">4</button>
+                        <button type="button" data-filter="6" onclick="setGuestFilter(6, this)"
+                                class="filter-btn px-2.5 py-1 rounded-xl text-xs font-semibold text-eco-olive hover:text-eco-deep transition">6+</button>
+                    </div>
+
+                    <button type="button" id="btn-angle" onclick="toggleCameraView()"
+                            class="hidden md:inline-flex items-center gap-1.5 bg-white hover:bg-eco-mint px-3 py-2 rounded-2xl border border-eco-sand text-xs font-bold text-eco-deep transition shadow-sm">
+                        <i class="fa-solid fa-camera-rotate text-eco-green"></i>
+                        <span id="angle-label">Вид сверху</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Быстрые слоты времени + индикатор загрузки -->
+            <div class="hidden sm:flex items-center justify-between gap-2">
+                <div class="pointer-events-auto inline-flex items-center gap-1.5 bg-white/88 backdrop-blur-md px-3.5 py-1.5 rounded-2xl border border-white shadow-sm">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-eco-olive mr-1">
+                        <i class="fa-regular fa-clock text-eco-green mr-1"></i>Быстрое время:
+                    </span>
+                    <button type="button" onclick="setQuickTime('12:00')" class="quick-time-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-eco-mint hover:bg-eco-forest hover:text-white transition">12:00</button>
+                    <button type="button" onclick="setQuickTime('14:00')" class="quick-time-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-eco-mint hover:bg-eco-forest hover:text-white transition">14:00</button>
+                    <button type="button" onclick="setQuickTime('18:00')" class="quick-time-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-eco-mint hover:bg-eco-forest hover:text-white transition">18:00</button>
+                    <button type="button" onclick="setQuickTime('19:30')" class="quick-time-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-eco-mint hover:bg-eco-forest hover:text-white transition">19:30</button>
+                    <button type="button" onclick="setQuickTime('21:00')" class="quick-time-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-eco-mint hover:bg-eco-forest hover:text-white transition">21:00</button>
+                </div>
+
+                <div id="availability-loader" class="hidden pointer-events-auto items-center gap-2 bg-eco-deep/92 text-white px-4 py-1.5 rounded-2xl text-xs font-medium shadow-md">
+                    <i class="fa-solid fa-spinner fa-spin text-emerald-300"></i>
+                    <span>Обновляем филиал...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Плавающая кнопка-портал "Выйти на террасу / Вернуться в зал" -->
+        <button type="button" id="floating-zone-portal" onclick="switchZone(currentZone === 'hall' ? 'terrace' : 'hall')"
+                class="zone-portal-btn absolute right-5 bottom-16 z-30 bg-white/95 backdrop-blur-md border border-eco-sage/60 text-eco-deep px-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2.5 text-xs font-bold">
+            <span class="w-8 h-8 rounded-xl bg-eco-forest text-white flex items-center justify-center">
+                <i id="portal-icon" class="fa-solid fa-sun"></i>
+            </span>
+            <span class="text-left leading-tight">
+                <span class="block text-[10px] uppercase tracking-wider text-eco-olive">Перейти через дверь</span>
+                <span id="portal-label">Выйти на террасу</span>
+            </span>
+        </button>
+
+        {% if messages %}
+            <div class="absolute top-36 left-1/2 -translate-x-1/2 z-40 max-w-xl w-full px-4">
+                {% for message in messages %}
+                    <div class="bg-eco-green text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-circle-check text-lg"></i>
+                            <span class="text-sm font-medium">{{ message }}</span>
+                        </div>
+                        <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Слой HTML-бейджей -->
+        <div id="labels-layer" class="absolute inset-0 pointer-events-none z-20"></div>
+
+        <!-- Плавный переход между залом и террасой -->
+        <div id="zone-transition-veil">
+            <div class="bg-white/95 border border-eco-sage/40 px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-bold text-eco-deep">
+                <i id="veil-icon" class="fa-solid fa-door-open text-eco-green"></i>
+                <span id="veil-text">Выходим на террасу...</span>
+            </div>
+        </div>
+
+        <!-- Пустое состояние -->
+        <div id="no-tables-banner" class="hidden absolute inset-0 z-25 flex items-center justify-center p-4 pointer-events-none">
+            <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-eco-sand rounded-3xl p-7 max-w-md text-center shadow-xl">
+                <div class="w-12 h-12 rounded-2xl bg-eco-mintLight text-eco-green flex items-center justify-center text-xl mx-auto mb-3">
+                    <i class="fa-solid fa-chair"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-eco-deep">В этой зоне пока нет столиков</h2>
+                <p class="text-sm text-gray-600 mt-1.5">Выберите другой филиал или переключите зону.</p>
+            </div>
+        </div>
+
+        <!-- Подсказка управления -->
+        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-white/92 backdrop-blur-md border border-white px-5 py-2 rounded-full shadow-sm text-xs font-medium text-eco-deep flex items-center gap-3 whitespace-nowrap">
+            <span><i class="fa-solid fa-computer-mouse text-eco-green mr-1.5"></i>Нажмите на столик для брони</span>
+            <span class="text-eco-sand hidden sm:inline">•</span>
+            <span class="hidden sm:inline"><i class="fa-solid fa-hand-pointer text-eco-olive mr-1.5"></i>Двигайте курсор или проведите пальцем для обзора</span>
+        </div>
+    </main>
+
+    <div id="panel-backdrop" onclick="closeBookingPanel()" class="fixed inset-0 bg-eco-deep/35 backdrop-blur-[2px] z-40 hidden"></div>
+
+    <!-- Выезжающая панель бронирования -->
+    <aside id="booking-panel"
+           class="booking-panel {% if form.errors %}open{% endif %} fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl border-l border-eco-sage/40 z-50 overflow-y-auto flex flex-col justify-between">
+        <div>
+            <div class="relative h-56 w-full bg-eco-mintLight">
+                <img id="panel-photo"
+                     src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=900&q=80"
+                     alt="Интерьер выбранного столика"
+                     class="w-full h-full object-cover transition-opacity duration-300">
+                <div class="absolute inset-0 bg-gradient-to-t from-eco-deep/95 via-eco-deep/30 to-transparent"></div>
+
+                <button type="button" onclick="closeBookingPanel()"
+                        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/95 hover:bg-white text-eco-deep flex items-center justify-center shadow-md transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+
+                <div class="absolute bottom-4 left-5 right-5 text-white">
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                        <span id="panel-status-badge" class="inline-block text-[11px] font-bold bg-emerald-600/95 px-2.5 py-0.5 rounded-full">
+                            Свободен для брони
+                        </span>
+                        <span id="panel-zone-badge" class="inline-block text-[11px] font-semibold bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full">
+                            Зал • до 2 гостей
+                        </span>
+                    </div>
+                    <h2 id="panel-title" class="text-2xl font-bold leading-tight">Стол №1 • У фитостены</h2>
+                    <p id="panel-subtitle" class="text-xs text-emerald-100 mt-0.5">Уютный столик в окружении живых растений</p>
+                </div>
+            </div>
+
+            <div id="panel-features" class="px-6 pt-4 flex flex-wrap gap-1.5"></div>
+
+            <div class="p-6 pt-4">
+                {% if form.errors %}
+                    <div class="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-xs space-y-1">
+                        {% for error in form.non_field_errors %}
+                            <p>• {{ error }}</p>
+                        {% endfor %}
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <p>• {{ error }}</p>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="POST" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" id="selected-table-id" name="table_id" value="{{ form.table_id.value|default:'' }}">
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Филиал</label>
+                        <select id="form-branch" name="branch" required onchange="syncFromFormToTop()"
+                                class="w-full px-4 py-3 rounded-xl border border-eco-sand focus:outline-none focus:border-eco-green bg-eco-mint/30 text-sm font-medium">
+                            <option value="" disabled {% if not selected_branch_id %}selected{% endif %}>Выберите филиал</option>
+                            {% for b in branches %}
+                                <option value="{{ b.id }}" {% if b.id == selected_branch_id %}selected{% endif %}>
+                                    {{ b.name }} ({{ b.address }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Ваше имя</label>
+                            <input type="text" name="name" value="{{ form.name.value|default:'' }}" required placeholder="Камола"
+                                   class="w-full px-4 py-3 rounded-xl border border-eco-sand focus:outline-none focus:border-eco-green bg-eco-mint/30 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Телефон</label>
+                            <input type="tel" name="phone" value="{{ form.phone.value|default:'' }}" required placeholder="+998901234567"
+                                   class="w-full px-4 py-3 rounded-xl border border-eco-sand focus:outline-none focus:border-eco-green bg-eco-mint/30 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Дата</label>
+                            <input type="date" id="form-date" name="date" value="{{ form.date.value|default:default_date }}" required onchange="syncFromFormToTop()"
+                                   class="w-full px-4 py-3 rounded-xl border border-eco-sand focus:outline-none focus:border-eco-green bg-eco-mint/30 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Время</label>
+                            <input type="time" id="form-time" name="time" value="{{ form.time.value|default:default_time }}" required onchange="syncFromFormToTop()"
+                                   class="w-full px-4 py-3 rounded-xl border border-eco-sand focus:outline-none focus:border-eco-green bg-eco-mint/30 text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-eco-olive mb-1.5">Количество гостей</label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="stepGuests(-1)" class="w-11 h-11 rounded-xl border border-eco-sand bg-eco-mint/40 hover:bg-eco-mint font-bold text-eco-deep transition">-</button>
+                            <input type="number" id="guests-input" name="guests" min="1" max="16" value="{{ form.guests.value|default:'2' }}" required
+                                   class="flex-1 text-center px-4 py-3 rounded-xl border border-eco-sand focus:outline-none focus:border-eco-green bg-eco-mint/30 text-sm font-bold">
+                            <button type="button" onclick="stepGuests(1)" class="w-11 h-11 rounded-xl border border-eco-sand bg-eco-mint/40 hover:bg-eco-mint font-bold text-eco-deep transition">+</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-eco-forest text-white py-3.5 rounded-xl font-bold hover:bg-eco-deep transition shadow-md mt-2 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check text-xs"></i>
+                        <span>Забронировать этот столик</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="px-6 py-3.5 bg-eco-mint/60 border-t border-eco-sand/50 text-[11px] text-eco-olive text-center">
+            GreenSea • Бронь удерживается 15 минут
+        </div>
+    </aside>
+
+    <script id="initial-tables-data" type="application/json">{{ initial_tables_json|default:"[]"|safe }}</script>
+
+    <script>
+        // Нормализация зоны из Django (lounge/terr -> hall/terrace)
+        function normalizeZone(z) {
+            const val = String(z || '').toLowerCase();
+            if (val === 'terr' || val === 'terrace' || val === 'терраса') return 'terrace';
+            return 'hall';
+        }
+
+        function normalizeTable(t) {
+            const zone = normalizeZone(t.zone);
+            return {
+                ...t,
+                zone,
+                zone_label: t.zone_label || (zone === 'terrace' ? 'Терраса' : 'Зал'),
+                occupied: Boolean(t.occupied)
+            };
+        }
+
+        // Чтение начальных данных из Django
+        let dbTables = [];
+        try {
+            const rawDataEl = document.getElementById('initial-tables-data');
+            const rawText = rawDataEl ? rawDataEl.textContent.trim() : '';
+            if (rawText && !rawText.startsWith('{{')) {
+                const parsed = JSON.parse(rawText);
+                if (Array.isArray(parsed)) dbTables = parsed.map(normalizeTable);
+            }
+        } catch (e) {
+            console.warn('Используется резервный набор столиков:', e);
+        }
+
+        if (!dbTables.length) {
+            dbTables = [
+                { id: 1, table_number: 1, zone: 'hall', zone_label: 'Зал', capacity: 2, occupied: false },
+                { id: 2, table_number: 2, zone: 'hall', zone_label: 'Зал', capacity: 4, occupied: false },
+                { id: 3, table_number: 3, zone: 'hall', zone_label: 'Зал', capacity: 2, occupied: true },
+                { id: 4, table_number: 4, zone: 'hall', zone_label: 'Зал', capacity: 4, occupied: false },
+                { id: 5, table_number: 5, zone: 'hall', zone_label: 'Зал', capacity: 2, occupied: false },
+                { id: 6, table_number: 6, zone: 'hall', zone_label: 'Зал', capacity: 4, occupied: false },
+                { id: 7, table_number: 7, zone: 'hall', zone_label: 'Зал', capacity: 2, occupied: false },
+                { id: 8, table_number: 8, zone: 'hall', zone_label: 'Зал', capacity: 4, occupied: true },
+                { id: 9, table_number: 9, zone: 'hall', zone_label: 'Зал', capacity: 4, occupied: false },
+                { id: 10, table_number: 10, zone: 'hall', zone_label: 'Зал', capacity: 6, occupied: false },
+                { id: 11, table_number: 11, zone: 'terrace', zone_label: 'Терраса', capacity: 2, occupied: false },
+                { id: 12, table_number: 12, zone: 'terrace', zone_label: 'Терраса', capacity: 4, occupied: false },
+                { id: 13, table_number: 13, zone: 'terrace', zone_label: 'Терраса', capacity: 4, occupied: true },
+                { id: 14, table_number: 14, zone: 'terrace', zone_label: 'Терраса', capacity: 2, occupied: false },
+                { id: 15, table_number: 15, zone: 'terrace', zone_label: 'Терраса', capacity: 2, occupied: false },
+                { id: 16, table_number: 16, zone: 'terrace', zone_label: 'Терраса', capacity: 6, occupied: false },
+                { id: 17, table_number: 17, zone: 'terrace', zone_label: 'Терраса', capacity: 2, occupied: false }
+            ];
+        }
+
+        // Расстановка столиков (столик 1 отодвинут от дивана, барная стойка перенесена направо)
+        const SLOT_TEMPLATES = {
+            hall: [
+                { x: -10.0, z: -2.4, rotY: 0.12, spotName: 'У фитостены', subtitle: 'Уютный столик в окружении вертикального живого сада', features: ['Живая фитостена', 'Тихая зона'], photo: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=900&q=80' },
+                { x: -5.4, z: -2.8, rotY: -0.1, spotName: 'Оранжерея', subtitle: 'Стол из массива дуба рядом с тропическими растениями', features: ['Массив дуба', 'Рядом с оранжереей'], photo: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80' },
+                { x: -0.4, z: -3.2, rotY: 0, spotName: 'У двери на террасу', subtitle: 'Светлый столик с видом на сад и выход к летней веранде', features: ['Панорамная дверь', 'Естественный свет'], photo: 'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=900&q=80' },
+                { x: 4.8, z: -2.6, rotY: 0.1, spotName: 'Галерея сада', subtitle: 'Просторный столик вдоль стеклянной галереи', features: ['Вид на сад', 'Просторный проход'], photo: 'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=900&q=80' },
+                { x: 10.6, z: -1.4, rotY: -0.18, spotName: 'У фреш-бара', subtitle: 'Атмосферный столик рядом с кофейной зоной', features: ['Рядом с баром', 'Аромат кофе'], photo: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80' },
+                { x: -5.2, z: 1.6, rotY: -0.1, spotName: 'Центр зала', subtitle: 'Сбалансированное расположение в центре ресторана', features: ['Центр зала', 'Быстрая подача'], photo: 'https://images.unsplash.com/photo-1525610553991-2bede1a236e2?auto=format&fit=crop&w=900&q=80' },
+                { x: 0.6, z: 1.4, rotY: 0.08, spotName: 'Светлый остров', subtitle: 'Уютное место под дизайнерскими подвесными светильниками', features: ['Дизайнерский свет', 'Для двоих'], photo: 'https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?auto=format&fit=crop&w=900&q=80' },
+                { x: 7.4, z: 2.2, rotY: -0.15, spotName: 'У зимнего сада', subtitle: 'Комфортный столик в зелёной галерее', features: ['Окружение растений', 'Для компании'], photo: 'https://images.unsplash.com/photo-1592861956120-e524fc739696?auto=format&fit=crop&w=900&q=80' },
+                { x: -6.8, z: 4.8, rotY: 0.1, spotName: 'Лаунж-уголок', subtitle: 'Спокойный столик ближе к мягким диванам', features: ['Тихий уголок', 'Уютная посадка'], photo: 'https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&fit=crop&w=900&q=80' },
+                { x: 2.0, z: 4.8, rotY: -0.05, spotName: 'VIP Ботаника', subtitle: 'Большой представительский стол на джутовом ковре', features: ['VIP-зона', 'Для большой компании'], photo: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=80' }
+            ],
+            terrace: [
+                { x: -10.2, z: -2.4, rotY: 0.1, spotName: 'Садовая аллея', subtitle: 'Свежий воздух и лёгкая тень декоративных деревьев', features: ['Свежий воздух', 'Тень деревьев'], photo: 'https://images.unsplash.com/photo-1537047902294-62a40c20a6fe?auto=format&fit=crop&w=900&q=80' },
+                { x: -5.2, z: -2.6, rotY: -0.1, spotName: 'Под перголой', subtitle: 'Семейный стол под деревянной перголой с лианами', features: ['Под перголой', 'Защита от солнца'], photo: 'https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=900&q=80' },
+                { x: 5.2, z: -2.6, rotY: 0.1, spotName: 'У выхода из зала', subtitle: 'Столик на террасе рядом со стеклянной дверью в зал', features: ['Удобный выход', 'Свежий бриз'], photo: 'https://images.unsplash.com/photo-1544148103-0773bf10d330?auto=format&fit=crop&w=900&q=80' },
+                { x: 10.2, z: -2.2, rotY: -0.15, spotName: 'Восточный край', subtitle: 'Уютный столик у живой изгороди летней веранды', features: ['Живая изгородь', 'Тихий уголок'], photo: 'https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=900&q=80' },
+                { x: -8.6, z: 3.0, rotY: 0.14, spotName: 'У цветника', subtitle: 'Романтический столик в левой части террасы', features: ['Вид на цветник', 'Романтическая атмосфера'], photo: 'https://images.unsplash.com/photo-1560624052-449f5ddf0c31?auto=format&fit=crop&w=900&q=80' },
+                { x: 0.0, z: 3.6, rotY: 0, spotName: 'У фонтана VIP', subtitle: 'Просторный стол рядом с живым фонтаном', features: ['У фонтана', 'Большая компания'], photo: 'https://images.unsplash.com/photo-1578474846511-04ba529f0b88?auto=format&fit=crop&w=900&q=80' },
+                { x: 9.0, z: 3.0, rotY: -0.14, spotName: 'Вечерний сад', subtitle: 'Уединённый столик в правой части террасы', features: ['Вечерняя подсветка', 'Уединённо'], photo: 'https://images.unsplash.com/photo-1551632436-cbf8dd35adfa?auto=format&fit=crop&w=900&q=80' }
+            ]
+        };
+
+        let currentZone = 'hall';
+        let selectedTableId = null;
+        let hoveredTableId = null;
+        let activeGuestFilter = 'all';
+        let isTopDownView = false;
+        let fountainWaterMesh = null;
+        let activeFetchController = null;
+
+        const CAM_ISO = { pos: new THREE.Vector3(0, 17.5, 22.8), target: new THREE.Vector3(0, 0.3, 0.2) };
+        const CAM_TOP = { pos: new THREE.Vector3(0, 26.8, 6.2), target: new THREE.Vector3(0, 0, 0.2) };
+        let desiredCamPos = CAM_ISO.pos.clone();
+        let desiredCamTarget = CAM_ISO.target.clone();
+        const currentCamTarget = CAM_ISO.target.clone();
+        let orbitPanX = 0;
+        let hoverParallaxX = 0;
+        let hoverParallaxY = 0;
+
+        // Текстуры
+        function createWoodTexture(baseColor, grainColor, isPlanks = false) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = baseColor;
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.strokeStyle = grainColor;
+            ctx.globalAlpha = 0.16;
+            for (let i = 0; i < 140; i++) {
+                ctx.lineWidth = 1 + Math.random() * 2;
+                ctx.beginPath();
+                const y = Math.random() * 512;
+                ctx.moveTo(0, y);
+                ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 14, 340, y + (Math.random() - 0.5) * 14, 512, y);
+                ctx.stroke();
+            }
+            if (isPlanks) {
+                ctx.globalAlpha = 0.24;
+                ctx.lineWidth = 2;
+                for (let y = 0; y < 512; y += 64) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(512, y);
+                    ctx.stroke();
+                }
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function createStoneTileTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#C9C4BA';
+            ctx.fillRect(0, 0, 512, 512);
+            const size = 64;
+            for (let y = 0; y < 512; y += size) {
+                for (let x = 0; x < 512; x += size) {
+                    const offset = (y / size) % 2 === 0 ? 0 : size / 2;
+                    const shade = 194 + Math.floor(Math.random() * 22);
+                    ctx.fillStyle = `rgb(${shade}, ${shade - 4}, ${shade - 10})`;
+                    ctx.fillRect((x + offset) % 512 + 2, y + 2, size - 4, size - 4);
+                }
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(4, 3);
+            return tex;
+        }
+
+        function createFabricTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#6E8859';
+            ctx.fillRect(0, 0, 256, 256);
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        const parquetTex = createWoodTexture('#C79F74', '#6E4C2A', true);
+        parquetTex.repeat.set(4, 3);
+        const stoneTileTex = createStoneTileTexture();
+        const oakTableTex = createWoodTexture('#D6B185', '#7A5430', false);
+        const fabricTex = createFabricTexture();
+
+        // Three.js инициализация
+        const container = document.getElementById('canvas-container');
+        const labelsLayer = document.getElementById('labels-layer');
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(34, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.copy(CAM_ISO.pos);
+        camera.lookAt(CAM_ISO.target);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.06;
+        container.insertBefore(renderer.domElement, container.firstChild);
+
+        const hemiLight = new THREE.HemisphereLight(0xfffdf7, 0xd8e6de, 0.82);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfff7e6, 0.88);
+        sunLight.position.set(14, 24, 12);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 2;
+        sunLight.shadow.camera.far = 60;
+        const shadowRange = 19;
+        sunLight.shadow.camera.left = -shadowRange;
+        sunLight.shadow.camera.right = shadowRange;
+        sunLight.shadow.camera.top = shadowRange;
+        sunLight.shadow.camera.bottom = -shadowRange;
+        sunLight.shadow.bias = -0.0004;
+        scene.add(sunLight);
+
+        const environmentGroup = new THREE.Group();
+        const tablesGroup = new THREE.Group();
+        scene.add(environmentGroup);
+        scene.add(tablesGroup);
+
+        let interactiveMeshes = [];
+        let tableObjectsMap = {};
+        let animatedFoliage = [];
+        let animatedFountainDrops = [];
+        let animatedCritters = [];
+
+        const matOakTop = new THREE.MeshStandardMaterial({ map: oakTableTex, roughness: 0.42, metalness: 0.04 });
+        const matOakOccupied = new THREE.MeshStandardMaterial({ color: 0xc2b2b2, roughness: 0.78 });
+        const matOakFrame = new THREE.MeshStandardMaterial({ color: 0x8d633c, roughness: 0.55 });
+        const matMetalDark = new THREE.MeshStandardMaterial({ color: 0x2c332f, roughness: 0.45, metalness: 0.4 });
+        const matVelvetChair = new THREE.MeshStandardMaterial({ map: fabricTex, color: 0x7a9663, roughness: 0.85 });
+        const matVelvetOccupied = new THREE.MeshStandardMaterial({ color: 0xb08a8a, roughness: 0.85 });
+        const matBasketPot = new THREE.MeshStandardMaterial({ color: 0xb98c5c, roughness: 0.85 });
+        const matTerracottaPot = new THREE.MeshStandardMaterial({ color: 0xc47551, roughness: 0.85 });
+        const matCeramicWhite = new THREE.MeshStandardMaterial({ color: 0xfaf8f5, roughness: 0.25 });
+
+        const leafShades = [0x245530, 0x336e3f, 0x45854e, 0x1e4627, 0x569658];
+        const leafMaterials = leafShades.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, side: THREE.DoubleSide }));
+
+        function createDoubleDoor(x, y, z, rotY = 0, isTerraceDoor = false) {
+            const door = new THREE.Group();
+            const frameMat = new THREE.MeshStandardMaterial({ color: isTerraceDoor ? 0x284738 : 0x6b4d32, roughness: 0.45 });
+            const glassMat = new THREE.MeshStandardMaterial({ color: 0xdff6ec, transparent: true, opacity: 0.4, roughness: 0.1 });
+
+            // Коробка
+            const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.4, 0.36), frameMat);
+            leftPost.position.set(-1.55, 2.2, 0);
+            const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.4, 0.36), frameMat);
+            rightPost.position.set(1.55, 2.2, 0);
+            const topBeam = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.26, 0.38), frameMat);
+            topBeam.position.set(0, 4.4, 0);
+
+            // Две створки (слегка приоткрыты, чтобы было понятно, что это проход)
+            const leafLeft = new THREE.Group();
+            leafLeft.position.set(-1.42, 0, 0);
+            const leafRight = new THREE.Group();
+            leafRight.position.set(1.42, 0, 0);
+
+            [leafLeft, leafRight].forEach((leaf, idx) => {
+                const sign = idx === 0 ? 1 : -1;
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(1.36, 4.2, 0.1), frameMat);
+                frame.position.set(sign * 0.68, 2.1, 0);
+                const pane = new THREE.Mesh(new THREE.BoxGeometry(1.06, 3.6, 0.12), glassMat);
+                pane.position.set(sign * 0.68, 2.15, 0);
+                const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 10), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.7, roughness: 0.25 }));
+                handle.position.set(sign * 1.18, 1.55, 0.14);
+                leaf.add(frame, pane, handle);
+            });
+
+            leafLeft.rotation.y = isTerraceDoor ? -0.42 : -0.18;
+            leafRight.rotation.y = isTerraceDoor ? 0.42 : 0.18;
+
+            door.add(leftPost, rightPost, topBeam, leafLeft, leafRight);
+            door.position.set(x, y, z);
+            door.rotation.y = rotY;
+            return door;
+        }
+
+        function createBotanicalPlant(scale = 1, variant = 'palm') {
+            const plant = new THREE.Group();
+            const potGeo = new THREE.CylinderGeometry(0.44 * scale, 0.32 * scale, 0.68 * scale, 20);
+            const potMat = variant === 'ceramic' ? matCeramicWhite : (variant === 'terracotta' ? matTerracottaPot : matBasketPot);
+            const pot = new THREE.Mesh(potGeo, potMat);
+            pot.position.y = 0.34 * scale;
+            pot.castShadow = true;
+            pot.receiveShadow = true;
+            plant.add(pot);
+
+            const soil = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.41 * scale, 0.41 * scale, 0.05 * scale, 16),
+                new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 1 })
+            );
+            soil.position.y = 0.67 * scale;
+            plant.add(soil);
+
+            const leafCount = variant === 'lush' ? 14 : 10;
+            for (let i = 0; i < leafCount; i++) {
+                const angle = (i / leafCount) * Math.PI * 2;
+                const tilt = 0.36 + (i % 3) * 0.22;
+                const stemLen = (0.75 + (i % 3) * 0.2) * scale;
+                const leafPivot = new THREE.Group();
+                leafPivot.position.y = 0.65 * scale;
+                leafPivot.rotation.y = angle;
+                leafPivot.rotation.z = tilt;
+
+                const bladeGeo = new THREE.SphereGeometry(0.26 * scale, 10, 8);
+                bladeGeo.scale(0.6, 1.8, 0.12);
+                const blade = new THREE.Mesh(bladeGeo, leafMaterials[i % leafMaterials.length]);
+                blade.position.y = stemLen;
+                blade.castShadow = true;
+                leafPivot.add(blade);
+                plant.add(leafPivot);
+                animatedFoliage.push({ obj: leafPivot, phase: i * 0.7, amp: 0.012 });
+            }
+            return plant;
+        }
+
+        function buildEnvironment(zone) {
+            while (environmentGroup.children.length > 0) {
+                environmentGroup.remove(environmentGroup.children[0]);
+            }
+            fountainWaterMesh = null;
+            animatedFoliage = [];
+            animatedFountainDrops = [];
+            animatedCritters = [];
+
+            if (zone === 'hall') {
+                // === ВНЕШНИЙ САД ВОКРУГ ВСЕГО РЕСТОРАНА (убирает пустоты по бокам) ===
+                const outsideGarden = new THREE.Mesh(
+                    new THREE.PlaneGeometry(140, 120),
+                    new THREE.MeshStandardMaterial({ color: 0x4f8c5b, roughness: 0.94 })
+                );
+                outsideGarden.rotation.x = -Math.PI / 2;
+                outsideGarden.position.set(0, -0.26, -12);
+                outsideGarden.receiveShadow = true;
+                environmentGroup.add(outsideGarden);
+
+                // Садовые деревья и кустарники за окнами и по краям экрана
+                const gardenTreeCoords = [
+                    { x: -20, z: -8, s: 1.5 }, { x: -12, z: -13, s: 1.3 }, { x: -4, z: -14, s: 1.45 },
+                    { x: 4, z: -13.5, s: 1.4 }, { x: 12, z: -12.5, s: 1.35 }, { x: 20, z: -8, s: 1.5 },
+                    { x: -21, z: 0, s: 1.3 }, { x: -20.5, z: 7, s: 1.2 },
+                    { x: 21, z: 0, s: 1.3 }, { x: 20.5, z: 7, s: 1.2 }
+                ];
+                gardenTreeCoords.forEach((tp, idx) => {
+                    const trunk = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.26 * tp.s, 0.36 * tp.s, 3.0 * tp.s, 10),
+                        new THREE.MeshStandardMaterial({ color: 0x6b4f35, roughness: 0.9 })
+                    );
+                    trunk.position.set(tp.x, 1.4 * tp.s, tp.z);
+                    environmentGroup.add(trunk);
+
+                    const crown = new THREE.Mesh(
+                        new THREE.SphereGeometry(1.65 * tp.s, 12, 10),
+                        leafMaterials[idx % leafMaterials.length]
+                    );
+                    crown.position.set(tp.x, 3.4 * tp.s, tp.z);
+                    crown.castShadow = true;
+                    environmentGroup.add(crown);
+                    animatedFoliage.push({ obj: crown, phase: idx * 1.2, amp: 0.02 });
+                });
+
+                // Пол и паркет
+                const baseFloor = new THREE.Mesh(
+                    new THREE.BoxGeometry(34, 0.4, 21),
+                    new THREE.MeshStandardMaterial({ color: 0xf1ece3, roughness: 0.85 })
+                );
+                baseFloor.position.set(0, -0.2, 0.5);
+                baseFloor.receiveShadow = true;
+                environmentGroup.add(baseFloor);
+
+                const parquetDeck = new THREE.Mesh(
+                    new THREE.BoxGeometry(25.0, 0.42, 14.5),
+                    new THREE.MeshStandardMaterial({ map: parquetTex, roughness: 0.6 })
+                );
+                parquetDeck.position.set(0, -0.19, 0.3);
+                parquetDeck.receiveShadow = true;
+                environmentGroup.add(parquetDeck);
+
+                // === ЗАДНЯЯ СТЕНА: ОКНА С ВИДОМ НА ТЕРРАСУ + ДВЕРЬ В ЦЕНТРЕ ===
+                const wallMat = new THREE.MeshStandardMaterial({ color: 0xf7f3ec, roughness: 0.88 });
+                const windowFrameMat = new THREE.MeshStandardMaterial({ color: 0x2c4738, roughness: 0.45 });
+                const windowGlassMat = new THREE.MeshStandardMaterial({ color: 0xe2f7ec, transparent: true, opacity: 0.24, roughness: 0.08 });
+
+                // Небольшие простенки по краям задней стены
+                const farLeftWall = new THREE.Mesh(new THREE.BoxGeometry(5.5, 6.8, 0.38), wallMat);
+                farLeftWall.position.set(-14.2, 3.4, -7.2);
+                farLeftWall.receiveShadow = true;
+                environmentGroup.add(farLeftWall);
+
+                const farRightWall = new THREE.Mesh(new THREE.BoxGeometry(6.5, 6.8, 0.38), wallMat);
+                farRightWall.position.set(13.8, 3.4, -7.2);
+                farRightWall.receiveShadow = true;
+                environmentGroup.add(farRightWall);
+
+                // Нижний бортик под окнами с видом на террасу
+                const sillLeft = new THREE.Mesh(new THREE.BoxGeometry(9.8, 1.0, 0.4), wallMat);
+                sillLeft.position.set(-6.5, 0.5, -7.2);
+                const sillRight = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.0, 0.4), wallMat);
+                sillRight.position.set(6.2, 0.5, -7.2);
+                environmentGroup.add(sillLeft, sillRight);
+
+                // Панорамные окна справа и слева от двери на террасу
+                const glassLeft = new THREE.Mesh(new THREE.BoxGeometry(9.6, 5.4, 0.12), windowGlassMat);
+                glassLeft.position.set(-6.5, 3.7, -7.2);
+                const glassRight = new THREE.Mesh(new THREE.BoxGeometry(9.0, 5.4, 0.12), windowGlassMat);
+                glassRight.position.set(6.2, 3.7, -7.2);
+                environmentGroup.add(glassLeft, glassRight);
+
+                [-11.2, -8.2, -5.2, -2.2, 2.2, 5.0, 7.8, 10.6].forEach(wx => {
+                    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.16, 5.6, 0.28), windowFrameMat);
+                    mullion.position.set(wx, 3.7, -7.2);
+                    environmentGroup.add(mullion);
+                });
+
+                // === БОКОВЫЕ СТЕНЫ С ОКНАМИ (закрывают пустоты слева и справа) ===
+                const leftSideLow = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.2, 19.5), wallMat);
+                leftSideLow.position.set(-16.8, 0.6, 0.2);
+                const leftSideGlass = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.8, 19.2), windowGlassMat);
+                leftSideGlass.position.set(-16.8, 3.6, 0.2);
+                environmentGroup.add(leftSideLow, leftSideGlass);
+
+                const rightSideLow = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.2, 19.5), wallMat);
+                rightSideLow.position.set(16.8, 0.6, 0.2);
+                const rightSideGlass = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.8, 19.2), windowGlassMat);
+                rightSideGlass.position.set(16.8, 3.6, 0.2);
+                environmentGroup.add(rightSideLow, rightSideGlass);
+
+                [-6.8, -2.8, 1.2, 5.2, 9.2].forEach(wz => {
+                    const mL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.8, 0.16), windowFrameMat);
+                    mL.position.set(-16.8, 3.3, wz);
+                    const mR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.8, 0.16), windowFrameMat);
+                    mR.position.set(16.8, 3.3, wz);
+                    environmentGroup.add(mL, mR);
+                });
+
+                // Фитостена слева у входной зоны
+                const phytoBase = new THREE.Mesh(
+                    new THREE.BoxGeometry(4.4, 5.4, 0.42),
+                    new THREE.MeshStandardMaterial({ color: 0x1d4726, roughness: 0.9 })
+                );
+                phytoBase.position.set(-13.8, 2.7, -7.08);
+                environmentGroup.add(phytoBase);
+                for (let px = -15.6; px <= -12.0; px += 0.62) {
+                    for (let py = 0.7; py <= 4.9; py += 0.62) {
+                        const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 7), leafMaterials[Math.floor(Math.random() * leafMaterials.length)]);
+                        tuft.scale.set(1.1, 0.9, 0.5);
+                        tuft.position.set(px, py, -6.84);
+                        environmentGroup.add(tuft);
+                    }
+                }
+
+                // Главный раздвижной выход на террасу по центру задней стены
+                const terraceDoor = createDoubleDoor(0, 0, -7.15, 0, true);
+                environmentGroup.add(terraceDoor);
+
+                // Входная дверь с улицы слева
+                const entranceDoor = createDoubleDoor(-16.5, 0, 1.5, Math.PI / 2, false);
+                environmentGroup.add(entranceDoor);
+
+                // === УЛИЦА / ГАСТРО-АЛЛЕЯ ЗА ГЛАВНОЙ ВХОДНОЙ ДВЕРЬЮ СЛЕВА ===
+                const streetWalkway = new THREE.Mesh(
+                    new THREE.BoxGeometry(10.5, 0.36, 16.0),
+                    new THREE.MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.9 })
+                );
+                streetWalkway.position.set(-22.2, -0.22, 1.5);
+                streetWalkway.receiveShadow = true;
+                environmentGroup.add(streetWalkway);
+
+                // Бордюр и брусчатка к двери
+                const welcomeMat = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.2, 0.06, 2.2),
+                    new THREE.MeshStandardMaterial({ color: 0x3f4e45, roughness: 0.95 })
+                );
+                welcomeMat.position.set(-18.2, -0.01, 1.5);
+                environmentGroup.add(welcomeMat);
+
+                // Два уличных фонаря и кусты по бокам от входа
+                [-0.9, 3.9].forEach(lz => {
+                    const post = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.08, 0.11, 3.8, 10),
+                        new THREE.MeshStandardMaterial({ color: 0x26322c, roughness: 0.45, metalness: 0.5 })
+                    );
+                    post.position.set(-19.8, 1.9, lz);
+                    const lampGlobe = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.26, 12, 12),
+                        new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+                    );
+                    lampGlobe.position.set(-19.8, 3.9, lz);
+                    environmentGroup.add(post, lampGlobe);
+
+                    const shrub = createBotanicalPlant(1.15, 'terracotta');
+                    shrub.position.set(-18.2, 0, lz === -0.9 ? -0.6 : 3.6);
+                    environmentGroup.add(shrub);
+                });
+
+                // Диваны в левой зоне (оливково-шалфейный цвет + терракотовые подушки)
+                const sofaMat = new THREE.MeshStandardMaterial({ color: 0x4f6d54, roughness: 0.85 });
+                const pillowMat = new THREE.MeshStandardMaterial({ color: 0xc97b5d, roughness: 0.85 });
+                [-3.4, 4.4].forEach((sz) => {
+                    const sofa = new THREE.Group();
+                    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.44, 3.0), sofaMat);
+                    seat.position.y = 0.22;
+                    seat.castShadow = true;
+                    const back = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.84, 3.0), sofaMat);
+                    back.position.set(-0.44, 0.58, 0);
+                    back.castShadow = true;
+
+                    [-0.85, 0.85].forEach(pz => {
+                        const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.52), pillowMat);
+                        pillow.position.set(-0.22, 0.56, pz);
+                        pillow.rotation.z = -0.14;
+                        sofa.add(pillow);
+                    });
+
+                    sofa.add(seat, back);
+                    sofa.position.set(-14.6, 0, sz);
+                    environmentGroup.add(sofa);
+                });
+
+                // БАРНАЯ СТОЙКА в правом-заднем углу
+                const barGroup = new THREE.Group();
+                const barBody = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.15, 1.2), new THREE.MeshStandardMaterial({ color: 0x2c4a3a, roughness: 0.65 }));
+                barBody.position.y = 0.575;
+                barBody.castShadow = true;
+                const counterSlab = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.1, 1.4), new THREE.MeshStandardMaterial({ color: 0xfaf7f0, roughness: 0.22 }));
+                counterSlab.position.y = 1.2;
+                counterSlab.castShadow = true;
+                const espresso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.52, 0.55), new THREE.MeshStandardMaterial({ color: 0x8b9491, metalness: 0.65, roughness: 0.3 }));
+                espresso.position.set(1.1, 1.5, -0.1);
+                barGroup.add(barBody, counterSlab, espresso);
+
+                [-1.35, 0, 1.35].forEach((bx) => {
+                    const stool = new THREE.Group();
+                    const sSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.24, 0.09, 16), new THREE.MeshStandardMaterial({ map: oakTableTex, roughness: 0.5 }));
+                    sSeat.position.y = 0.82;
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.82, 10), matMetalDark);
+                    leg.position.y = 0.41;
+                    stool.add(sSeat, leg);
+                    stool.position.set(bx, 0, 0.95);
+                    barGroup.add(stool);
+                });
+
+                barGroup.position.set(11.4, 0, -5.2);
+                barGroup.rotation.y = -0.22;
+                environmentGroup.add(barGroup);
+
+                // Обилие живых растений внутри зала (ЗОЖ-атмосфера)
+                [
+                    { x: -15.4, z: -5.4, s: 1.35, v: 'ceramic' },
+                    { x: -15.2, z: 7.2, s: 1.4, v: 'lush' },
+                    { x: -12.6, z: 6.2, s: 1.25, v: 'lush' },
+                    { x: -8.6, z: -5.9, s: 1.25, v: 'fern' },
+                    { x: -3.2, z: -6.0, s: 1.2, v: 'fern' },
+                    { x: 3.4, z: -6.0, s: 1.2, v: 'palm' },
+                    { x: 8.2, z: -5.9, s: 1.25, v: 'lush' },
+                    { x: 14.8, z: -3.6, s: 1.35, v: 'ceramic' },
+                    { x: 15.2, z: 1.4, s: 1.3, v: 'lush' },
+                    { x: 14.4, z: 5.8, s: 1.4, v: 'ceramic' }
+                ].forEach(p => {
+                    const mesh = createBotanicalPlant(p.s, p.v);
+                    mesh.position.set(p.x, 0, p.z);
+                    environmentGroup.add(mesh);
+                });
+            } else {
+                // === ТЕРРАСА НА СВЕЖЕМ ВОЗДУХЕ: густой газон, живая изгородь, деревья и цветники ===
+                const gardenLawn = new THREE.Mesh(
+                    new THREE.PlaneGeometry(160, 140),
+                    new THREE.MeshStandardMaterial({ color: 0x3b814a, roughness: 0.94 })
+                );
+                gardenLawn.rotation.x = -Math.PI / 2;
+                gardenLawn.position.y = -0.24;
+                gardenLawn.receiveShadow = true;
+                environmentGroup.add(gardenLawn);
+
+                const terraceDeck = new THREE.Mesh(
+                    new THREE.BoxGeometry(31, 0.4, 15.8),
+                    new THREE.MeshStandardMaterial({ map: stoneTileTex, roughness: 0.85 })
+                );
+                terraceDeck.position.y = -0.2;
+                terraceDeck.receiveShadow = true;
+                environmentGroup.add(terraceDeck);
+
+                // Живая изгородь по краям террасы
+                for (let hx = -15.5; hx <= 15.5; hx += 2.2) {
+                    const hedge = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), leafMaterials[Math.abs(Math.round(hx)) % leafMaterials.length]);
+                    hedge.scale.set(1.3, 0.85, 0.9);
+                    hedge.position.set(hx, 0.45, 8.2);
+                    environmentGroup.add(hedge);
+                }
+                for (let hz = -6; hz <= 7.5; hz += 2.2) {
+                    const hL = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), leafMaterials[Math.abs(Math.round(hz)) % leafMaterials.length]);
+                    hL.scale.set(0.9, 0.85, 1.3);
+                    hL.position.set(-16.2, 0.45, hz);
+                    const hR = hL.clone();
+                    hR.position.set(16.2, 0.45, hz);
+                    environmentGroup.add(hL, hR);
+                }
+
+                // Фасад здания со стеклянной дверью обратно в зал
+                const facadeMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.88 });
+                const facadeLeft = new THREE.Mesh(new THREE.BoxGeometry(14, 5.8, 0.4), facadeMat);
+                facadeLeft.position.set(-8.8, 2.9, -7.6);
+                const facadeRight = new THREE.Mesh(new THREE.BoxGeometry(14, 5.8, 0.4), facadeMat);
+                facadeRight.position.set(8.8, 2.9, -7.6);
+                environmentGroup.add(facadeLeft, facadeRight);
+                environmentGroup.add(createDoubleDoor(0, 0, -7.55, 0, true));
+
+                // Тёплый интерьер зала за стеклянной дверью (вместо зелёного газона)
+                const hallFloorPeek = new THREE.Mesh(
+                    new THREE.BoxGeometry(4.4, 0.38, 3.6),
+                    new THREE.MeshStandardMaterial({ map: parquetTex, roughness: 0.6 })
+                );
+                hallFloorPeek.position.set(0, -0.18, -9.4);
+                environmentGroup.add(hallFloorPeek);
+
+                const hallBackPeek = new THREE.Mesh(
+                    new THREE.BoxGeometry(4.6, 5.4, 0.25),
+                    new THREE.MeshStandardMaterial({ color: 0xf7efe0, roughness: 0.85, emissive: 0xffe8c2, emissiveIntensity: 0.18 })
+                );
+                hallBackPeek.position.set(0, 2.7, -11.1);
+                environmentGroup.add(hallBackPeek);
+
+                const hallGlowLight = new THREE.PointLight(0xffe4b5, 0.85, 8);
+                hallGlowLight.position.set(0, 3.2, -9.2);
+                environmentGroup.add(hallGlowLight);
+
+                // Деревья вокруг террасы для ощущения открытого сада
+                [
+                    { x: -19.5, z: -5.5, s: 1.55 }, { x: 19.5, z: -5.5, s: 1.5 },
+                    { x: -20.5, z: 3.0, s: 1.4 }, { x: 20.5, z: 3.0, s: 1.4 },
+                    { x: -12.0, z: 11.2, s: 1.25 }, { x: 12.0, z: 11.2, s: 1.25 }
+                ].forEach((tp, idx) => {
+                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * tp.s, 0.38 * tp.s, 3.2 * tp.s, 10), new THREE.MeshStandardMaterial({ color: 0x6b4f35, roughness: 0.9 }));
+                    trunk.position.set(tp.x, 1.5 * tp.s, tp.z);
+                    environmentGroup.add(trunk);
+                    const crown = new THREE.Mesh(new THREE.SphereGeometry(1.75 * tp.s, 12, 10), leafMaterials[idx % leafMaterials.length]);
+                    crown.position.set(tp.x, 3.6 * tp.s, tp.z);
+                    crown.castShadow = true;
+                    environmentGroup.add(crown);
+                    animatedFoliage.push({ obj: crown, phase: idx * 1.4, amp: 0.025 });
+                });
+
+                // Центральный фонтан с брызгами
+                const fountain = new THREE.Group();
+                const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.25, 0.52, 28), new THREE.MeshStandardMaterial({ color: 0xd8d3c8, roughness: 0.78 }));
+                basin.position.y = 0.26;
+                basin.castShadow = true;
+                fountain.add(basin);
+
+                const water = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 0.46, 28), new THREE.MeshStandardMaterial({ color: 0x4cc9c0, roughness: 0.12, transparent: true, opacity: 0.86 }));
+                water.position.y = 0.34;
+                fountain.add(water);
+                fountainWaterMesh = water;
+
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.15, 16), new THREE.MeshStandardMaterial({ color: 0xd8d3c8, roughness: 0.7 }));
+                pillar.position.y = 0.85;
+                fountain.add(pillar);
+
+                const topBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.32, 0.24, 20), new THREE.MeshStandardMaterial({ color: 0xe6e1d7, roughness: 0.7 }));
+                topBowl.position.y = 1.45;
+                fountain.add(topBowl);
+
+                for (let d = 0; d < 12; d++) {
+                    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0xe0fbfc, transparent: true, opacity: 0.85 }));
+                    fountain.add(drop);
+                    animatedFountainDrops.push({ mesh: drop, phase: d * 0.55, radius: 0.45 + (d % 4) * 0.28 });
+                }
+                fountain.position.set(0, 0, -0.8);
+                environmentGroup.add(fountain);
+
+                // Деревянная пергола и тёплые лампочки
+                const pergolaWood = new THREE.MeshStandardMaterial({ color: 0x7d5632, roughness: 0.68 });
+                for (let x = -14.5; x <= 14.5; x += 4.8) {
+                    if (Math.abs(x) < 2.2) continue; // Не ставим столб прямо перед дверью
+                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.9, 0.22), pergolaWood);
+                    post.position.set(x, 2.45, -6.4);
+                    environmentGroup.add(post);
+                }
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(30, 0.24, 0.28), pergolaWood);
+                beam.position.set(0, 4.85, -6.4);
+                environmentGroup.add(beam);
+
+                for (let lx = -13.5; lx <= 13.5; lx += 1.8) {
+                    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
+                    bulb.position.set(lx, 4.55 - Math.sin((lx + 15) * 0.35) * 0.12, -6.25);
+                    environmentGroup.add(bulb);
+                }
+
+                // Светлячки над террасой
+                for (let c = 0; c < 12; c++) {
+                    const critter = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: c % 2 === 0 ? 0xfef08a : 0xa7f3d0 }));
+                    environmentGroup.add(critter);
+                    animatedCritters.push({ mesh: critter, baseX: -12 + (c % 6) * 4.8, baseZ: -4 + Math.floor(c / 6) * 6.5, phase: c * 0.9 });
+                }
+
+                // Цветы по краю каменного настила
+                const flowerColors = [0xf472b6, 0xfbbf24, 0xffffff, 0xfb7185];
+                for (let fx = -13.5; fx <= 13.5; fx += 2.7) {
+                    const flower = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.22, 8, 8),
+                        new THREE.MeshStandardMaterial({ color: flowerColors[Math.abs(Math.round(fx)) % flowerColors.length], roughness: 0.7 })
+                    );
+                    flower.position.set(fx, 0.22, 7.6);
+                    environmentGroup.add(flower);
+                }
+
+                [
+                    { x: -15.2, z: -4.2, s: 1.45, v: 'terracotta' },
+                    { x: -14.2, z: 5.2, s: 1.35, v: 'ceramic' },
+                    { x: -5.2, z: 6.4, s: 1.25, v: 'lush' },
+                    { x: 5.2, z: 6.4, s: 1.25, v: 'lush' },
+                    { x: 15.2, z: -4.2, s: 1.45, v: 'terracotta' },
+                    { x: 14.2, z: 5.2, s: 1.35, v: 'ceramic' }
+                ].forEach(p => {
+                    const mesh = createBotanicalPlant(p.s, p.v);
+                    mesh.position.set(p.x, 0, p.z);
+                    environmentGroup.add(mesh);
+                });
+            }
+        }
+
+        function createDesignerChair(fabricMat) {
+            const chair = new THREE.Group();
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.15, 0.72), fabricMat);
+            seat.position.y = 0.54;
+            seat.castShadow = true;
+            const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.52, 0.14), fabricMat);
+            backrest.position.set(0, 0.86, -0.29);
+            backrest.rotation.x = -0.08;
+            backrest.castShadow = true;
+            chair.add(seat, backrest);
+
+            [
+                [-0.35, 0.27, -0.31, 0.045, 0.54, 0.045],
+                [0.35, 0.27, -0.31, 0.045, 0.54, 0.045],
+                [-0.35, 0.27, 0.31, 0.045, 0.54, 0.045],
+                [0.35, 0.27, 0.31, 0.045, 0.54, 0.045]
+            ].forEach(([fx, fy, fz, fw, fh, fd]) => {
+                const part = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), matOakFrame);
+                part.position.set(fx, fy, fz);
+                chair.add(part);
+            });
+            return chair;
+        }
+
+        function createTable3D(spot) {
+            const group = new THREE.Group();
+            group.position.set(spot.x, 0, spot.z);
+            group.rotation.y = spot.rotY || 0;
+
+            const topMat = spot.occupied ? matOakOccupied.clone() : matOakTop.clone();
+            const chairMat = spot.occupied ? matVelvetOccupied.clone() : matVelvetChair.clone();
+            const shape = spot.capacity >= 5 ? 'vip' : (spot.capacity >= 3 ? 'rect' : 'round');
+            const glowRadius = shape === 'vip' ? 2.55 : (shape === 'rect' ? 2.05 : 1.6);
+
+            const glowRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.3, glowRadius, 36),
+                new THREE.MeshBasicMaterial({ color: spot.occupied ? 0xf43f5e : 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: spot.occupied ? 0.24 : 0.0 })
+            );
+            glowRing.rotation.x = -Math.PI / 2;
+            glowRing.position.y = 0.025;
+            group.add(glowRing);
+
+            let tableTop;
+            if (shape === 'round') {
+                tableTop = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 0.11, 36), topMat);
+                tableTop.position.y = 1.04;
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.02, 16), matMetalDark);
+                pillar.position.y = 0.51;
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.58, 0.06, 24), matMetalDark);
+                base.position.y = 0.03;
+                group.add(pillar, base);
+
+                const c1 = createDesignerChair(chairMat);
+                c1.position.set(-1.38, 0, 0);
+                c1.rotation.y = Math.PI / 2;
+                const c2 = createDesignerChair(chairMat);
+                c2.position.set(1.38, 0, 0);
+                c2.rotation.y = -Math.PI / 2;
+                group.add(c1, c2);
+            } else if (shape === 'rect') {
+                tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.11, 1.36), topMat);
+                tableTop.position.y = 1.04;
+                [-0.82, 0.82].forEach(lx => {
+                    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.02, 0.11), matMetalDark);
+                    pillar.position.set(lx, 0.51, 0);
+                    group.add(pillar);
+                });
+                [[-0.62, -1.04, 0], [0.62, -1.04, 0], [-0.62, 1.04, Math.PI], [0.62, 1.04, Math.PI]].forEach(([cx, cz, ry]) => {
+                    const c = createDesignerChair(chairMat);
+                    c.position.set(cx, 0, cz);
+                    c.rotation.y = ry;
+                    group.add(c);
+                });
+            } else {
+                const juteRug = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.02, 36), new THREE.MeshStandardMaterial({ color: 0xd9c39e, roughness: 0.95 }));
+                juteRug.scale.set(1.15, 1, 0.85);
+                juteRug.position.y = 0.015;
+                group.add(juteRug);
+                tableTop = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.12, 1.48), topMat);
+                tableTop.position.y = 1.05;
+                [-1.08, 0, 1.08].forEach(cx => {
+                    const cTop = createDesignerChair(chairMat);
+                    cTop.position.set(cx, 0, -1.1);
+                    const cBot = createDesignerChair(chairMat);
+                    cBot.position.set(cx, 0, 1.1);
+                    cBot.rotation.y = Math.PI;
+                    group.add(cTop, cBot);
+                });
+            }
+
+            tableTop.castShadow = true;
+            tableTop.receiveShadow = true;
+            group.add(tableTop);
+
+            group.traverse(child => {
+                if (child.isMesh) {
+                    child.userData.tableId = spot.id;
+                    interactiveMeshes.push(child);
+                }
+            });
+
+            const badge = document.createElement('button');
+            badge.type = 'button';
+            badge.id = `badge-${spot.id}`;
+            badge.className = spot.occupied
+                ? 'table-badge occupied bg-rose-50/95 text-rose-700 border border-rose-200 px-3 py-1 rounded-full text-[11px] font-bold shadow'
+                : 'table-badge bg-white/95 text-eco-deep border border-eco-sand px-3 py-1 rounded-full text-[11px] font-bold shadow-md hover:border-eco-green';
+            badge.innerHTML = spot.occupied
+                ? `<i class="fa-solid fa-lock mr-1 text-[10px]"></i>Стол №${spot.table_number} • Занят`
+                : `<span class="inline-block w-2 h-2 rounded-full bg-emerald-600 mr-1.5"></span>Стол №${spot.table_number} • ${spot.capacity} мест`;
+
+            badge.addEventListener('mouseenter', () => { hoveredTableId = spot.id; });
+            badge.addEventListener('mouseleave', () => { if (hoveredTableId === spot.id) hoveredTableId = null; });
+            badge.addEventListener('click', (e) => {
+                e.stopPropagation();
+                handleTableSelection(spot.id);
+            });
+            labelsLayer.appendChild(badge);
+
+            tableObjectsMap[spot.id] = { spot, group, topMat, chairMat, glowMat: glowRing.material, badge, currentScale: 1, currentY: 0 };
+            tablesGroup.add(group);
+        }
+
+        function getEnrichedZoneTables(zone) {
+            const zoneRecords = dbTables.filter(t => t.zone === zone);
+            const templates = SLOT_TEMPLATES[zone] || [];
+            return zoneRecords.slice(0, templates.length).map((rec, idx) => {
+                const tpl = templates[idx];
+                return { ...rec, ...tpl, title: `Стол №${rec.table_number} • ${tpl.spotName}` };
+            });
+        }
+
+        function updateTopCounters() {
+            const hallCount = dbTables.filter(t => t.zone === 'hall').length;
+            const terraceCount = dbTables.filter(t => t.zone === 'terrace').length;
+            const freeCount = dbTables.filter(t => !t.occupied).length;
+            const busyCount = dbTables.filter(t => t.occupied).length;
+
+            document.getElementById('hall-count').textContent = hallCount;
+            document.getElementById('terrace-count').textContent = terraceCount;
+            document.getElementById('stat-free-count').textContent = freeCount;
+            document.getElementById('stat-busy-count').textContent = busyCount;
+        }
+
+        function loadZoneTables(zone) {
+            while (tablesGroup.children.length > 0) {
+                tablesGroup.remove(tablesGroup.children[0]);
+            }
+            labelsLayer.innerHTML = '';
+            interactiveMeshes = [];
+            tableObjectsMap = {};
+
+            buildEnvironment(zone);
+            const enriched = getEnrichedZoneTables(zone);
+
+            const emptyBanner = document.getElementById('no-tables-banner');
+            if (emptyBanner) emptyBanner.classList.toggle('hidden', enriched.length > 0);
+
+            enriched.forEach(spot => createTable3D(spot));
+            updateTopCounters();
+            applyGuestFilterVisuals();
+        }
+
+        function setGuestFilter(filterVal, btnEl) {
+            activeGuestFilter = filterVal;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-eco-deep', 'font-bold', 'shadow-sm');
+                btn.classList.add('text-eco-olive', 'font-semibold');
+            });
+            if (btnEl) {
+                btnEl.classList.add('bg-white', 'text-eco-deep', 'font-bold', 'shadow-sm');
+                btnEl.classList.remove('text-eco-olive', 'font-semibold');
+            }
+            applyGuestFilterVisuals();
+        }
+
+        function matchesGuestFilter(capacity) {
+            if (activeGuestFilter === 'all') return true;
+            if (activeGuestFilter === 6) return capacity >= 5;
+            return capacity === activeGuestFilter;
+        }
+
+        function applyGuestFilterVisuals() {
+            Object.values(tableObjectsMap).forEach(item => {
+                const matches = matchesGuestFilter(item.spot.capacity);
+                item.badge.style.opacity = item.spot.occupied ? '0.84' : (matches ? '1' : '0.35');
+            });
+        }
+
+        function toggleCameraView() {
+            isTopDownView = !isTopDownView;
+            orbitPanX = 0;
+            desiredCamPos = isTopDownView ? CAM_TOP.pos.clone() : CAM_ISO.pos.clone();
+            desiredCamTarget = isTopDownView ? CAM_TOP.target.clone() : CAM_ISO.target.clone();
+            document.getElementById('angle-label').textContent = isTopDownView ? 'Объёмный вид' : 'Вид сверху';
+        }
+
+        function setQuickTime(timeStr) {
+            document.getElementById('live-time').value = timeStr;
+            refreshLiveAvailability();
+        }
+
+        function stepGuests(delta) {
+            const input = document.getElementById('guests-input');
+            const cur = parseInt(input.value || '2', 10);
+            input.value = Math.max(1, Math.min(16, cur + delta));
+        }
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2(-99, -99);
+
+        function updatePointerFromEvent(clientX, clientY) {
+            const rect = container.getBoundingClientRect();
+            pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+            // Плавный параллакс-обзор без зажатия мыши
+            if (!selectedTableId) {
+                hoverParallaxX = pointer.x * 2.2;
+                hoverParallaxY = pointer.y * 0.8;
+            }
+        }
+
+        function findTableUnderPointer() {
+            raycaster.setFromCamera(pointer, camera);
+            const intersects = raycaster.intersectObjects(interactiveMeshes, false);
+            return intersects.length > 0 ? (intersects[0].object.userData.tableId || null) : null;
+        }
+
+        container.addEventListener('pointermove', (e) => {
+            updatePointerFromEvent(e.clientX, e.clientY);
+        });
+
+        container.addEventListener('click', (e) => {
+            if (e.target.closest('.table-badge') || e.target.closest('button') || e.target.closest('select') || e.target.closest('input') || e.target.closest('option')) return;
+            updatePointerFromEvent(e.clientX, e.clientY);
+            const hitId = findTableUnderPointer() || hoveredTableId;
+            if (hitId) handleTableSelection(hitId);
+        });
+
+        function handleTableSelection(tableId) {
+            const entry = tableObjectsMap[tableId];
+            if (!entry || entry.spot.occupied) return;
+            openBookingForSpot(tableId);
+        }
+
+        function openBookingForSpot(tableId) {
+            const entry = tableObjectsMap[tableId];
+            if (!entry || entry.spot.occupied) return;
+            selectedTableId = tableId;
+            const spot = entry.spot;
+
+            desiredCamPos.set(spot.x * 0.4, 14.5, 19.0 + spot.z * 0.2);
+            desiredCamTarget.set(spot.x * 0.46, 0.4, spot.z * 0.4);
+
+            document.querySelectorAll('.table-badge').forEach(b => b.classList.remove('active'));
+            entry.badge.classList.add('active');
+
+            document.getElementById('panel-photo').src = spot.photo;
+            document.getElementById('panel-title').textContent = spot.title;
+            document.getElementById('panel-subtitle').textContent = spot.subtitle;
+            document.getElementById('panel-zone-badge').textContent = `${spot.zone_label} • до ${spot.capacity} гостей`;
+            document.getElementById('selected-table-id').value = String(spot.id);
+            document.getElementById('panel-features').innerHTML = (spot.features || []).map(f =>
+                `<span class="inline-flex items-center gap-1 bg-eco-mintLight text-eco-green border border-eco-sand/70 px-2.5 py-1 rounded-full text-[11px] font-semibold">${f}</span>`
+            ).join('');
+
+            document.getElementById('form-branch').value = document.getElementById('live-branch').value;
+            document.getElementById('form-date').value = document.getElementById('live-date').value;
+            document.getElementById('form-time').value = document.getElementById('live-time').value;
+            document.getElementById('guests-input').value = String(spot.capacity);
+
+            document.getElementById('booking-panel').classList.add('open');
+            document.getElementById('panel-backdrop').classList.remove('hidden');
+        }
+
+        function closeBookingPanel() {
+            selectedTableId = null;
+            const base = isTopDownView ? CAM_TOP : CAM_ISO;
+            desiredCamPos.copy(base.pos);
+            desiredCamTarget.copy(base.target);
+            document.getElementById('booking-panel').classList.remove('open');
+            document.getElementById('panel-backdrop').classList.add('hidden');
+            document.querySelectorAll('.table-badge').forEach(b => b.classList.remove('active'));
+        }
+
+        function switchZone(zone) {
+            if (currentZone === zone) return;
+            currentZone = zone;
+            selectedTableId = null;
+            hoveredTableId = null;
+            closeBookingPanel();
+
+            const isHall = zone === 'hall';
+            const veil = document.getElementById('zone-transition-veil');
+            document.getElementById('veil-text').textContent = isHall ? 'Возвращаемся в зал...' : 'Выходим на террасу...';
+            document.getElementById('veil-icon').className = isHall ? 'fa-solid fa-door-open text-eco-green' : 'fa-solid fa-sun text-amber-500';
+            veil.classList.add('active');
+
+            // Кинематографичный пролёт камеры к двери
+            desiredCamPos.set(0, 8.5, 4.5);
+            desiredCamTarget.set(0, 1.8, -7.2);
+
+            container.classList.toggle('terrace-mode', !isHall);
+            document.getElementById('portal-label').textContent = isHall ? 'Выйти на террасу' : 'Вернуться в зал';
+            document.getElementById('portal-icon').className = isHall ? 'fa-solid fa-sun' : 'fa-solid fa-door-open';
+
+            const btnHall = document.getElementById('btn-hall');
+            const btnTerrace = document.getElementById('btn-terrace');
+            btnHall.classList.toggle('bg-eco-forest', isHall);
+            btnHall.classList.toggle('text-white', isHall);
+            btnHall.classList.toggle('shadow-sm', isHall);
+            btnHall.classList.toggle('text-eco-olive', !isHall);
+
+            btnTerrace.classList.toggle('bg-eco-forest', !isHall);
+            btnTerrace.classList.toggle('text-white', !isHall);
+            btnTerrace.classList.toggle('shadow-sm', !isHall);
+            btnTerrace.classList.toggle('text-eco-olive', isHall);
+
+            setTimeout(() => {
+                orbitPanX = 0;
+                const base = isTopDownView ? CAM_TOP : CAM_ISO;
+                camera.position.copy(base.pos);
+                desiredCamPos.copy(base.pos);
+                desiredCamTarget.copy(base.target);
+                currentCamTarget.copy(base.target);
+                loadZoneTables(zone);
+                veil.classList.remove('active');
+            }, 340);
+        }
+
+        // Мгновенное обновление доступности с защитой от кэша и гонки запросов
+        async function refreshLiveAvailability() {
+            const branchSelect = document.getElementById('live-branch');
+            const branchId = branchSelect.value;
+            const dateVal = document.getElementById('live-date').value;
+            const timeVal = document.getElementById('live-time').value;
+
+            document.getElementById('form-branch').value = branchId;
+            document.getElementById('form-date').value = dateVal;
+            document.getElementById('form-time').value = timeVal;
+
+            const isPreviewMode = window.location.protocol === 'blob:' || !branchId || String(branchId).includes('{{');
+            if (isPreviewMode) {
+                loadZoneTables(currentZone);
+                return;
+            }
+
+            if (activeFetchController) activeFetchController.abort();
+            activeFetchController = new AbortController();
+
+            const loader = document.getElementById('availability-loader');
+            const statsPill = document.getElementById('stats-pill');
+            if (loader) { loader.classList.remove('hidden'); loader.classList.add('inline-flex'); }
+            if (statsPill) statsPill.style.opacity = '0.55';
+
+            // Добавляем _t для полного отключения кэширования браузера
+            const params = new URLSearchParams({
+                branch: branchId,
+                date: dateVal,
+                time: timeVal,
+                _t: String(Date.now())
+            });
+
+            try {
+                const response = await fetch(`/booking/availability/?${params.toString()}`, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Cache-Control': 'no-cache'
+                    },
+                    signal: activeFetchController.signal
+                });
+                const data = await response.json();
+
+                // Проверяем, что пользователь всё ещё на этом же филиале
+                if (branchSelect.value !== branchId) return;
+
+                if (response.ok && data.ok) {
+                    dbTables = (data.tables || []).map(normalizeTable);
+                    closeBookingPanel();
+                    loadZoneTables(currentZone);
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') console.error('Ошибка обновления филиала:', err);
+            } finally {
+                if (branchSelect.value === branchId) {
+                    if (loader) { loader.classList.add('hidden'); loader.classList.remove('inline-flex'); }
+                    if (statsPill) statsPill.style.opacity = '1';
+                }
+            }
+        }
+
+        function syncFromFormToTop() {
+            document.getElementById('live-branch').value = document.getElementById('form-branch').value;
+            document.getElementById('live-date').value = document.getElementById('form-date').value;
+            document.getElementById('live-time').value = document.getElementById('form-time').value;
+            refreshLiveAvailability();
+        }
+
+        const tempVec = new THREE.Vector3();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const tSec = Date.now() * 0.001;
+
+            if (fountainWaterMesh) fountainWaterMesh.position.y = 0.34 + Math.sin(tSec * 4) * 0.015;
+            animatedFoliage.forEach(item => { item.obj.rotation.z += Math.sin(tSec * 1.5 + item.phase) * item.amp * 0.1; });
+            animatedFountainDrops.forEach(d => {
+                const cycle = ((tSec * 1.4 + d.phase) % 1);
+                const angle = d.phase * 2.4 + tSec * 0.8;
+                d.mesh.position.set(Math.cos(angle) * d.radius * cycle, 1.55 + Math.sin(cycle * Math.PI) * 0.65 - cycle * 0.4, Math.sin(angle) * d.radius * cycle);
+            });
+            animatedCritters.forEach(c => {
+                c.mesh.position.set(c.baseX + Math.sin(tSec * 0.9 + c.phase) * 1.2, 1.4 + Math.cos(tSec * 1.5 + c.phase) * 0.45, c.baseZ + Math.cos(tSec * 0.75 + c.phase) * 1.1);
+            });
+
+            const targetX = selectedTableId ? desiredCamPos.x : desiredCamPos.x + hoverParallaxX;
+            const targetY = selectedTableId ? desiredCamPos.y : desiredCamPos.y + hoverParallaxY;
+            camera.position.x += (targetX - camera.position.x) * 0.06;
+            camera.position.y += (targetY - camera.position.y) * 0.06;
+            camera.position.z += (desiredCamPos.z - camera.position.z) * 0.08;
+            currentCamTarget.lerp(desiredCamTarget, 0.08);
+            camera.lookAt(currentCamTarget);
+
+            const activeHover = findTableUnderPointer() || hoveredTableId;
+            Object.values(tableObjectsMap).forEach(item => {
+                const isHovered = item.spot.id === activeHover;
+                const isSelected = item.spot.id === selectedTableId;
+                const targetScale = isSelected ? 1.13 : (isHovered && !item.spot.occupied ? 1.09 : 1.0);
+                const targetY = isSelected ? 0.18 : (isHovered && !item.spot.occupied ? 0.12 : 0.0);
+                item.currentScale += (targetScale - item.currentScale) * 0.15;
+                item.currentY += (targetY - item.currentY) * 0.15;
+                item.group.scale.setScalar(item.currentScale);
+                item.group.position.y = item.currentY;
+                item.badge.classList.toggle('hovered', isHovered);
+
+                tempVec.set(item.spot.x, item.currentY + 1.65, item.spot.z);
+                tempVec.project(camera);
+                item.badge.style.left = `${(tempVec.x * 0.5 + 0.5) * container.clientWidth}px`;
+                item.badge.style.top = `${(-(tempVec.y * 0.5) + 0.5) * container.clientHeight}px`;
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        loadZoneTables('hall');
+        animate();
+    </script>
+</body>
+</html>

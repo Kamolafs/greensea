@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>О нас — GreenSea</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              eco: { mint: '#F2F7F4', mintLight: '#E8F3EE', sage: '#8EB69B', green: '#2C5E43', forest: '#235347', deep: '#1A382B', olive: '#657B57', sand: '#E5DEC9', wood: '#A67B5B' }
+            }
+          }
+        }
+      }
+    </script>
+</head>
+<body class="bg-eco-mint text-eco-deep font-sans antialiased">
+
+    {% include 'partials/navbar.html' %}
+
+    <div id="spa-root">
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+            <div class="max-w-3xl mx-auto text-center mb-14 gs-reveal">
+                <span class="inline-block bg-eco-mintLight text-eco-green border border-eco-sand px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-3">
+                    Наша история и ценности
+                </span>
+                <h1 class="font-editorial text-4xl sm:text-5xl font-bold mb-4">Философия GreenSea</h1>
+                <p class="text-base sm:text-lg text-gray-700 leading-relaxed">
+                    Мы создали пространство, где городская суета уступает место природной гармонии, а еда становится источником чистой энергии и долголетия.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-14 items-center mb-16">
+                <div class="relative gs-reveal">
+                    <div class="absolute -inset-3 bg-eco-sage/25 rounded-3xl rotate-2"></div>
+                    <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80"
+                         alt="Интерьер эко-ресторана GreenSea"
+                         class="relative rounded-3xl shadow-xl w-full h-[380px] object-cover border-4 border-white">
+                </div>
+
+                <div class="space-y-6 bg-white/85 p-7 sm:p-9 rounded-3xl border border-eco-sand/60 shadow-xs gs-reveal">
+                    <h2 class="font-editorial text-3xl font-bold text-eco-deep">Только натуральные ингредиенты</h2>
+                    <p class="text-gray-600 leading-relaxed text-sm sm:text-base">
+                        Наша рыба доставляется в охлаждённом виде из экологически чистых регионов. Зелень и овощи выращиваются на фермах без использования агрессивных химических удобрений.
+                    </p>
+                    <p class="text-gray-600 leading-relaxed text-sm sm:text-base">
+                        Мы сочетаем гастрономический комфорт, заботу о здоровье и живое ботаническое окружение, чтобы каждый визит приносил спокойствие и силы.
+                    </p>
+                    <div class="p-4 bg-eco-mintLight rounded-2xl border border-eco-sand/70 flex items-start gap-3">
+                        <i class="fa-solid fa-leaf text-eco-green mt-1"></i>
+                        <p class="text-sm font-semibold text-eco-green">
+                            Наш девиз: «Здоровье идёт изнутри. Чистая еда — чистый разум».
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Три столпа философии -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-eco-sand/50 shadow-xs hover:-translate-y-1 transition duration-300 gs-reveal">
+                    <div class="text-xs font-bold uppercase tracking-wider text-eco-olive mb-2">01 • Происхождение</div>
+                    <h3 class="text-lg font-bold mb-2">Прозрачная цепочка поставок</h3>
+                    <p class="text-sm text-gray-600">Работаем напрямую с фермерскими хозяйствами и рыболовецкими поставщиками.</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-eco-sand/50 shadow-xs hover:-translate-y-1 transition duration-300 gs-reveal">
+                    <div class="text-xs font-bold uppercase tracking-wider text-eco-olive mb-2">02 • Экология</div>
+                    <h3 class="text-lg font-bold mb-2">Уважение к природе</h3>
+                    <p class="text-sm text-gray-600">Эко-упаковка, живые растения в залах и бережное отношение к ресурсам.</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-eco-sand/50 shadow-xs hover:-translate-y-1 transition duration-300 gs-reveal">
+                    <div class="text-xs font-bold uppercase tracking-wider text-eco-olive mb-2">03 • Гостеприимство</div>
+                    <h3 class="text-lg font-bold mb-2">Пространство для отдыха</h3>
+                    <p class="text-sm text-gray-600">Светлый ботанический зал и летняя терраса для встреч, работы и тихого отдыха.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

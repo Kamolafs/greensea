@@ -1,0 +1,344 @@
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --font-serif: 'Cormorant Garamond', Georgia, serif;
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+        font-family: var(--font-sans);
+    }
+
+    .font-editorial {
+        font-family: var(--font-serif);
+        letter-spacing: -0.015em;
+    }
+
+    /* Прогресс-бар чтения и плавный индикатор перехода */
+    #top-progress-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 2.5px;
+        width: 0%;
+        background: linear-gradient(90deg, #2C5E43, #659B78, #C8A27C);
+        z-index: 9999;
+        transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    /* Единая система плавного появления блоков при скролле */
+    .gs-reveal {
+        opacity: 0;
+        transform: translateY(22px);
+        transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: opacity, transform;
+    }
+    .gs-reveal.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    /* Анимация подпрыгивания бейджа корзины */
+    @keyframes badgePop {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.38); }
+        75% { transform: scale(0.92); }
+        100% { transform: scale(1); }
+    }
+    .badge-pop {
+        animation: badgePop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Плавный переход контента при SPA-навигации */
+    #spa-root {
+        transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #spa-root.is-transitioning {
+        opacity: 0.35;
+        transform: translateY(6px);
+    }
+</style>
+
+<div id="top-progress-bar"></div>
+
+<header id="main-navbar" class="bg-white/80 backdrop-blur-xl sticky top-0 z-50 border-b border-eco-sand/50 transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <!-- Логотип -->
+        <a href="/" data-spa-link class="group flex items-center gap-2.5 text-2xl font-bold tracking-tight text-eco-deep">
+            <span class="w-9 h-9 rounded-xl bg-eco-forest text-white flex items-center justify-center shadow-sm group-hover:rotate-6 transition-transform duration-300">
+                <i class="fa-solid fa-leaf text-sm text-emerald-200"></i>
+            </span>
+            <span class="font-editorial text-3xl font-bold tracking-normal text-eco-deep">Green<span class="text-eco-green">Sea</span></span>
+        </a>
+
+        <!-- Десктопная навигация -->
+        <nav class="hidden lg:flex items-center gap-7 text-sm font-semibold text-eco-deep/80">
+            {% for i in pages %}
+                <a href="{% url i.url_name %}" data-spa-link
+                   class="nav-item-link relative py-1.5 hover:text-eco-green transition-colors duration-200 {{ i.class }}">
+                    {{ i.menu }}
+                    <span class="nav-underline absolute bottom-0 left-0 w-full h-0.5 bg-eco-green rounded-full scale-x-0 origin-left transition-transform duration-300"></span>
+                </a>
+            {% endfor %}
+        </nav>
+
+        <!-- Правая группа действий -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+            <a href="{% url 'cart' %}" data-spa-link id="navbar-cart-btn"
+               class="group relative bg-eco-mintLight hover:bg-eco-forest text-eco-deep hover:text-white border border-eco-sand/80 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 flex items-center gap-2 shadow-xs">
+                <i class="fa-solid fa-bag-shopping text-eco-green group-hover:text-emerald-200 transition-colors"></i>
+                <span class="hidden sm:inline">Корзина</span>
+                <span id="cart-badge" class="bg-eco-forest group-hover:bg-white text-white group-hover:text-eco-deep px-2 py-0.5 rounded-full text-xs font-extrabold transition-colors">
+                    {{ c_count|default:"0" }}
+                </span>
+            </a>
+
+            <!-- Бронь столика (3D-сцена — полная загрузка для корректного WebGL-контекста) -->
+            <a href="{% url 'booking' %}"
+               class="bg-eco-forest text-white px-4 sm:px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-eco-deep transition-all duration-300 shadow-sm hover:shadow-md flex items-center gap-2">
+                <i class="fa-regular fa-calendar-check text-xs text-emerald-200"></i>
+                <span>Бронь<span class="hidden md:inline"> столика</span></span>
+            </a>
+
+            <!-- Кнопка мобильного меню -->
+            <button type="button" id="mobile-menu-toggle" aria-label="Меню"
+                    class="lg:hidden w-10 h-10 rounded-full border border-eco-sand bg-white text-eco-deep flex items-center justify-center hover:bg-eco-mintLight transition">
+                <i class="fa-solid fa-bars text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Выпадающее мобильное меню -->
+    <div id="mobile-nav-drawer" class="lg:hidden hidden bg-white/95 backdrop-blur-xl border-t border-eco-sand/50 px-6 py-4 space-y-2 shadow-lg">
+        {% for i in pages %}
+            <a href="{% url i.url_name %}" data-spa-link
+               class="block py-2.5 px-3 rounded-xl text-sm font-semibold text-eco-deep hover:bg-eco-mintLight hover:text-eco-green transition {{ i.class }}">
+                {{ i.menu }}
+            </a>
+        {% endfor %}
+    </div>
+</header>
+
+<!-- Контейнер для элегантных уведомлений -->
+<div id="gs-toast-container" class="fixed bottom-6 right-6 z-[999] flex flex-col gap-2.5 pointer-events-none"></div>
+
+<script>
+    (function () {
+        if (window.__GS_CORE_INITIALIZED__) return;
+        window.__GS_CORE_INITIALIZED__ = true;
+
+        // 1. Глобальный Toast-уведомитель
+        window.showToast = function (message, type = 'success') {
+            const container = document.getElementById('gs-toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            const isError = type === 'error';
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border backdrop-blur-md text-sm font-medium transform translate-y-4 opacity-0 transition-all duration-300 ${
+                isError
+                    ? 'bg-red-950/90 text-white border-red-700/60'
+                    : 'bg-eco-deep/95 text-white border-emerald-700/40'
+            }`;
+            toast.innerHTML = `
+                <span class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${isError ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                    <i class="fa-solid ${isError ? 'fa-circle-exclamation' : 'fa-check'} text-xs"></i>
+                </span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 320);
+            }, 2600);
+        };
+
+        // 2. Обновление активной ссылки и бейджа корзины
+        window.syncActiveNavLink = function () {
+            const currentPath = window.location.pathname;
+            document.querySelectorAll('.nav-item-link').forEach(link => {
+                const linkPath = new URL(link.href, window.location.origin).pathname;
+                const underline = link.querySelector('.nav-underline');
+                const isActive = linkPath === currentPath;
+                link.classList.toggle('text-eco-green', isActive);
+                if (underline) {
+                    underline.classList.toggle('scale-x-100', isActive);
+                    underline.classList.toggle('scale-x-0', !isActive);
+                }
+            });
+        };
+
+        // 3. Scroll-Reveal анимация для элементов с .gs-reveal
+        window.initScrollReveal = function () {
+            const items = document.querySelectorAll('.gs-reveal');
+            if (!('IntersectionObserver' in window)) {
+                items.forEach(el => el.classList.add('is-visible'));
+                return;
+            }
+            const observer = new IntersectionObserver((entries, obs) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        obs.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+            items.forEach(el => observer.observe(el));
+        };
+
+        // 4. Эффект сжатия шапки при скролле и прогресс-бар
+        window.addEventListener('scroll', () => {
+            const header = document.getElementById('main-navbar');
+            const bar = document.getElementById('top-progress-bar');
+            if (header) {
+                if (window.scrollY > 24) {
+                    header.classList.add('shadow-md', 'bg-white/95');
+                } else {
+                    header.classList.remove('shadow-md', 'bg-white/95');
+                }
+            }
+            if (bar && !bar.dataset.loading) {
+                const docH = document.documentElement.scrollHeight - window.innerHeight;
+                const pct = docH > 0 ? Math.min(100, (window.scrollY / docH) * 100) : 0;
+                bar.style.width = `${pct}%`;
+            }
+        }, { passive: true });
+
+        // 5. Мобильное меню
+        document.addEventListener('click', (e) => {
+            const toggleBtn = e.target.closest('#mobile-menu-toggle');
+            const drawer = document.getElementById('mobile-nav-drawer');
+            if (toggleBtn && drawer) {
+                drawer.classList.toggle('hidden');
+            } else if (drawer && !e.target.closest('#mobile-nav-drawer')) {
+                drawer.classList.add('hidden');
+            }
+        });
+
+        // 6. Плавная SPA-навигация на fetch без перезагрузки всей страницы
+        async function navigateWithFetch(url, pushHistory = true) {
+            const targetUrl = new URL(url, window.location.origin);
+            // Для страницы 3D-бронирования используем стандартный переход (тяжёлый WebGL-движок)
+            if (targetUrl.pathname.includes('booking')) {
+                window.location.href = targetUrl.href;
+                return;
+            }
+
+            const bar = document.getElementById('top-progress-bar');
+            const root = document.getElementById('spa-root');
+            if (!root) {
+                window.location.href = targetUrl.href;
+                return;
+            }
+
+            if (bar) {
+                bar.dataset.loading = '1';
+                bar.style.width = '68%';
+            }
+            root.classList.add('is-transitioning');
+
+            try {
+                const response = await fetch(targetUrl.href, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!response.ok) {
+                    window.location.href = targetUrl.href;
+                    return;
+                }
+
+                const htmlText = await response.text();
+                const parser = new DOMParser();
+                const nextDoc = parser.parseFromString(htmlText, 'text/html');
+                const nextRoot = nextDoc.getElementById('spa-root');
+
+                if (!nextRoot) {
+                    window.location.href = targetUrl.href;
+                    return;
+                }
+
+                document.title = nextDoc.title || document.title;
+                root.innerHTML = nextRoot.innerHTML;
+
+                // Синхронизируем счётчик корзины из новой страницы
+                const nextBadge = nextDoc.getElementById('cart-badge');
+                const curBadge = document.getElementById('cart-badge');
+                if (nextBadge && curBadge) {
+                    curBadge.textContent = nextBadge.textContent.trim();
+                }
+
+                if (pushHistory) {
+                    window.history.pushState({ url: targetUrl.href }, '', targetUrl.href);
+                }
+
+                // Выполняем inline-скрипты внутри обновлённого #spa-root
+                root.querySelectorAll('script').forEach(oldScript => {
+                    const newScript = document.createElement('script');
+                    if (oldScript.src) {
+                        newScript.src = oldScript.src;
+                    } else {
+                        newScript.textContent = oldScript.textContent;
+                    }
+                    document.body.appendChild(newScript);
+                    newScript.remove();
+                });
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                window.syncActiveNavLink();
+                window.initScrollReveal();
+            } catch (err) {
+                console.error('SPA navigation fallback:', err);
+                window.location.href = targetUrl.href;
+            } finally {
+                root.classList.remove('is-transitioning');
+                if (bar) {
+                    bar.style.width = '100%';
+                    setTimeout(() => {
+                        delete bar.dataset.loading;
+                        bar.style.width = '0%';
+                    }, 260);
+                }
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const link = e.target.closest('a[data-spa-link]');
+            if (!link) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target === '_blank') return;
+
+            const href = link.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('tel:') || href.startsWith('mailto:')) return;
+
+            const dest = new URL(href, window.location.origin);
+            if (dest.origin !== window.location.origin) return;
+
+            e.preventDefault();
+            const drawer = document.getElementById('mobile-nav-drawer');
+            if (drawer) drawer.classList.add('hidden');
+
+            if (dest.href !== window.location.href) {
+                navigateWithFetch(dest.href, true);
+            }
+        });
+
+        window.addEventListener('popstate', () => {
+            navigateWithFetch(window.location.href, false);
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.syncActiveNavLink();
+            window.initScrollReveal();
+        });
+    })();
+</script>
+
+
