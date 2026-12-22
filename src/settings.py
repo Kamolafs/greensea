@@ -171,4 +171,3 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 TG_TOKEN = os.getenv('TG_TOKEN', '')
 TG_CHAT_ID = os.getenv('TG_CHAT_ID', '')
-DELIVERY_PRICE = int(os.getenv('DELIVERY_PRICE', '20000'))

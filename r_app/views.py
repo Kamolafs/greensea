@@ -7,16 +7,14 @@ from django.http import JsonResponse
 
 from django.shortcuts import render, redirect
 
-from .models import Category, Menu, Staff, Branch, Cart, Order, OrderItem
+from .models import Category, Menu, Staff, Branch, Cart, OrderItem, SiteSettings
 from .forms import OrderForm, ContactForm, BookingForm, _now_dt, _combine_dt
 from django.contrib import messages
-from django.conf import settings
 from .utils import send_msg
 
 
 def _get_delivery_price() -> int:
-    """Возвращает стоимость доставки из settings.py или значение по умолчанию"""
-    return getattr(settings, 'DELIVERY_PRICE', 20000)
+    return SiteSettings.get_delivery_price()
 
 
 def _ensure_session(request) -> str:

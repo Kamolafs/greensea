@@ -33,10 +33,12 @@
                         box-shadow 0.35s ease,
                         border-color 0.35s ease;
         }
-        .botanical-card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 20px 38px -12px rgba(26, 56, 43, 0.14);
-            border-color: rgba(142, 182, 155, 0.8);
+        @media (min-width: 768px) {
+            .botanical-card:hover {
+                transform: translateY(-6px);
+                box-shadow: 0 20px 38px -12px rgba(26, 56, 43, 0.14);
+                border-color: rgba(142, 182, 155, 0.8);
+            }
         }
         #rhythm-content {
             transition: opacity 0.25s ease, transform 0.25s ease;
@@ -53,74 +55,74 @@
 
     <div id="spa-root">
         <!-- Hero Секция в ботаническом стиле -->
-        <section class="relative py-16 lg:py-24 overflow-hidden">
+        <section class="relative py-10 sm:py-16 lg:py-24 overflow-hidden">
             <div class="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-emerald-200/35 blur-3xl"></div>
             <div class="pointer-events-none absolute bottom-0 -left-24 w-96 h-96 rounded-full bg-eco-sage/25 blur-3xl"></div>
 
-            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-                <div class="lg:col-span-7 space-y-6 gs-reveal">
-                    <div class="inline-flex items-center gap-2 bg-white/90 border border-eco-sand text-eco-green px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold shadow-2xs">
-                        <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center">
+                <div class="lg:col-span-7 space-y-5 sm:space-y-6 gs-reveal">
+                    <div class="inline-flex items-center gap-2 bg-white/90 border border-eco-sand text-eco-green px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-sm font-semibold shadow-2xs">
+                        <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shrink-0"></span>
                         <span>100% Органика • Дикий улов • Живое пространство</span>
                     </div>
 
-                    <h1 class="font-editorial text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.06] text-eco-deep">
+                    <h1 class="font-editorial text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.08] text-eco-deep">
                         Здоровая еда, вдохновлённая <span class="italic text-eco-green">природой</span>
                     </h1>
 
-                    <p class="text-base sm:text-lg text-gray-700 leading-relaxed max-w-2xl">
+                    <p class="text-sm sm:text-lg text-gray-700 leading-relaxed max-w-2xl">
                         Авторские блюда из фермерских продуктов и свежайшей рыбы в уютном ботаническом пространстве. Чистый вкус, баланс нутриентов и гармония в каждой детали.
                     </p>
 
-                    <div class="flex flex-wrap gap-3.5 pt-2">
+                    <div class="flex flex-col sm:flex-row flex-wrap gap-3 pt-1 sm:pt-2">
                         <a href="{% url 'menu' %}" data-spa-link
-                           class="bg-eco-forest text-white px-7 py-3.5 rounded-full font-semibold text-sm hover:bg-eco-deep transition-all duration-300 shadow-lg shadow-eco-green/20 inline-flex items-center gap-2">
+                           class="w-full sm:w-auto justify-center bg-eco-forest text-white px-7 py-3.5 rounded-full font-semibold text-sm hover:bg-eco-deep transition-all duration-300 shadow-lg shadow-eco-green/20 inline-flex items-center gap-2">
                             <i class="fa-solid fa-utensils text-xs"></i>
                             <span>Смотреть меню</span>
                         </a>
                         <a href="{% url 'booking' %}"
-                           class="bg-white text-eco-deep border border-eco-sand px-7 py-3.5 rounded-full font-semibold text-sm hover:bg-eco-mintLight transition-all duration-300 inline-flex items-center gap-2 shadow-2xs">
+                           class="w-full sm:w-auto justify-center bg-white text-eco-deep border border-eco-sand px-7 py-3.5 rounded-full font-semibold text-sm hover:bg-eco-mintLight transition-all duration-300 inline-flex items-center gap-2 shadow-2xs">
                             <i class="fa-solid fa-cube text-xs text-eco-green"></i>
                             <span>3D-бронь столика</span>
                         </a>
                         <a href="{% url 'about' %}" data-spa-link
-                           class="px-5 py-3.5 rounded-full font-semibold text-sm text-eco-olive hover:text-eco-deep transition inline-flex items-center gap-1.5">
+                           class="w-full sm:w-auto justify-center px-5 py-2.5 sm:py-3.5 rounded-full font-semibold text-sm text-eco-olive hover:text-eco-deep transition inline-flex items-center gap-1.5">
                             <span>Наша философия</span>
                             <i class="fa-solid fa-arrow-right text-xs"></i>
                         </a>
                     </div>
 
                     <!-- Метрики доверия -->
-                    <div class="grid grid-cols-3 gap-4 pt-6 border-t border-eco-sand/70 max-w-xl">
+                    <div class="grid grid-cols-3 gap-3 sm:gap-4 pt-5 sm:pt-6 border-t border-eco-sand/70 max-w-xl">
                         <div>
-                            <div class="font-editorial text-3xl sm:text-4xl font-bold text-eco-deep">24/7</div>
-                            <div class="text-xs text-gray-600 mt-0.5">Свежесть фермерских поставок</div>
+                            <div class="font-editorial text-2xl sm:text-4xl font-bold text-eco-deep">24/7</div>
+                            <div class="text-[11px] sm:text-xs text-gray-600 mt-0.5 leading-snug">Свежесть фермерских поставок</div>
                         </div>
                         <div>
-                            <div class="font-editorial text-3xl sm:text-4xl font-bold text-eco-green">17</div>
-                            <div class="text-xs text-gray-600 mt-0.5">Столиков в зале и на террасе</div>
+                            <div class="font-editorial text-2xl sm:text-4xl font-bold text-eco-green">17</div>
+                            <div class="text-[11px] sm:text-xs text-gray-600 mt-0.5 leading-snug">Столиков в зале и на террасе</div>
                         </div>
                         <div>
-                            <div class="font-editorial text-3xl sm:text-4xl font-bold text-eco-deep">100%</div>
-                            <div class="text-xs text-gray-600 mt-0.5">Натуральные ингредиенты</div>
+                            <div class="font-editorial text-2xl sm:text-4xl font-bold text-eco-deep">100%</div>
+                            <div class="text-[11px] sm:text-xs text-gray-600 mt-0.5 leading-snug">Натуральные ингредиенты</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="lg:col-span-5 relative gs-reveal">
-                    <div class="absolute -inset-3 bg-gradient-to-tr from-eco-sage/35 to-amber-100/40 rounded-[2rem] -rotate-2 transition-transform duration-500 hover:rotate-0"></div>
-                    <div class="relative rounded-[1.75rem] overflow-hidden shadow-2xl border-4 border-white group">
+                    <div class="hidden sm:block absolute -inset-3 bg-gradient-to-tr from-eco-sage/35 to-amber-100/40 rounded-[2rem] -rotate-2 transition-transform duration-500 hover:rotate-0"></div>
+                    <div class="relative rounded-3xl sm:rounded-[1.75rem] overflow-hidden shadow-xl sm:shadow-2xl border-4 border-white group">
                         <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=900&q=80"
                              alt="Свежий эко-салат и зелень в GreenSea"
-                             class="w-full h-[440px] object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
-                        <div class="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-lg flex items-center justify-between gap-3">
+                             class="w-full h-[300px] sm:h-[440px] object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                        <div class="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 bg-white/95 backdrop-blur-md rounded-2xl p-3 sm:p-4 shadow-lg flex items-center justify-between gap-3">
                             <div>
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-eco-green">Шеф-рекомендация</span>
-                                <p class="text-sm font-bold text-eco-deep">Боул с диким лососем и микрозеленью</p>
+                                <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-eco-green">Шеф-рекомендация</span>
+                                <p class="text-xs sm:text-sm font-bold text-eco-deep">Боул с диким лососем и микрозеленью</p>
                             </div>
                             <a href="{% url 'menu' %}" data-spa-link
-                               class="shrink-0 w-10 h-10 rounded-xl bg-eco-forest text-white flex items-center justify-center hover:bg-eco-deep transition">
-                                <i class="fa-solid fa-arrow-right text-sm"></i>
+                               class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-eco-forest text-white flex items-center justify-center hover:bg-eco-deep transition">
+                                <i class="fa-solid fa-arrow-right text-xs sm:text-sm"></i>
                             </a>
                         </div>
                     </div>
@@ -129,70 +131,70 @@
         </section>
 
         <!-- Преимущества -->
-        <section class="py-16 bg-white/75 border-y border-eco-sand/50">
+        <section class="py-12 sm:py-16 bg-white/75 border-y border-eco-sand/50">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="text-center max-w-2xl mx-auto mb-12 gs-reveal">
+                <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-12 gs-reveal">
                     <span class="text-xs font-bold uppercase tracking-widest text-eco-green">Почему выбирают нас</span>
-                    <h2 class="font-editorial text-4xl font-bold text-eco-deep mt-1">Гармония вкуса, пользы и природы</h2>
+                    <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-eco-deep mt-1">Гармония вкуса, пользы и природы</h2>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                    <div class="botanical-card gs-reveal p-7 rounded-3xl bg-eco-mintLight/80 border border-eco-sand/60">
-                        <div class="w-12 h-12 rounded-2xl bg-white text-eco-green flex items-center justify-center text-xl shadow-xs mb-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-8">
+                    <div class="botanical-card gs-reveal p-6 sm:p-7 rounded-3xl bg-eco-mintLight/80 border border-eco-sand/60">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white text-eco-green flex items-center justify-center text-lg sm:text-xl shadow-xs mb-4">
                             <i class="fa-solid fa-fish"></i>
                         </div>
-                        <h3 class="text-xl font-bold mb-2 text-eco-deep">Дикая рыба и морепродукты</h3>
-                        <p class="text-gray-600 text-sm leading-relaxed">Охлаждённые поставки напрямую от проверенных эко-хозяйств с сохранением природной пользы и чистого вкуса.</p>
+                        <h3 class="text-lg sm:text-xl font-bold mb-2 text-eco-deep">Дикая рыба и морепродукты</h3>
+                        <p class="text-gray-600 text-xs sm:text-sm leading-relaxed">Охлаждённые поставки напрямую от проверенных эко-хозяйств с сохранением природной пользы и чистого вкуса.</p>
                     </div>
 
-                    <div class="botanical-card gs-reveal p-7 rounded-3xl bg-eco-mintLight/80 border border-eco-sand/60">
-                        <div class="w-12 h-12 rounded-2xl bg-white text-eco-green flex items-center justify-center text-xl shadow-xs mb-4">
+                    <div class="botanical-card gs-reveal p-6 sm:p-7 rounded-3xl bg-eco-mintLight/80 border border-eco-sand/60">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white text-eco-green flex items-center justify-center text-lg sm:text-xl shadow-xs mb-4">
                             <i class="fa-solid fa-seedling"></i>
                         </div>
-                        <h3 class="text-xl font-bold mb-2 text-eco-deep">Фермерские овощи и зелень</h3>
-                        <p class="text-gray-600 text-sm leading-relaxed">Хрустящая зелень, микрозелень и сезонные овощи без нитратов и пестицидов — прямо с грядки на ваш стол.</p>
+                        <h3 class="text-lg sm:text-xl font-bold mb-2 text-eco-deep">Фермерские овощи и зелень</h3>
+                        <p class="text-gray-600 text-xs sm:text-sm leading-relaxed">Хрустящая зелень, микрозелень и сезонные овощи без нитратов и пестицидов — прямо с грядки на ваш стол.</p>
                     </div>
 
-                    <div class="botanical-card gs-reveal p-7 rounded-3xl bg-eco-mintLight/80 border border-eco-sand/60">
-                        <div class="w-12 h-12 rounded-2xl bg-white text-eco-green flex items-center justify-center text-xl shadow-xs mb-4">
+                    <div class="botanical-card gs-reveal p-6 sm:p-7 rounded-3xl bg-eco-mintLight/80 border border-eco-sand/60">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white text-eco-green flex items-center justify-center text-lg sm:text-xl shadow-xs mb-4">
                             <i class="fa-solid fa-heart-pulse"></i>
                         </div>
-                        <h3 class="text-xl font-bold mb-2 text-eco-deep">Осознанный баланс</h3>
-                        <p class="text-gray-600 text-sm leading-relaxed">Лёгкие авторские рецепты, натуральные соусы, суперфуды и спокойная ботаническая атмосфера для отдыха.</p>
+                        <h3 class="text-lg sm:text-xl font-bold mb-2 text-eco-deep">Осознанный баланс</h3>
+                        <p class="text-gray-600 text-xs sm:text-sm leading-relaxed">Лёгкие авторские рецепты, натуральные соусы, суперфуды и спокойная ботаническая атмосфера для отдыха.</p>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- Интерактивный сценарий дня в GreenSea -->
-        <section class="py-16">
+        <section class="py-12 sm:py-16">
             <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 gs-reveal">
-                <div class="bg-white rounded-3xl p-6 sm:p-10 border border-eco-sand/60 shadow-sm">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-eco-mint">
+                <div class="bg-white rounded-3xl p-5 sm:p-10 border border-eco-sand/60 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-eco-mint">
                         <div>
                             <span class="text-xs font-bold uppercase tracking-widest text-eco-olive">Атмосфера пространства</span>
-                            <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-eco-deep mt-1">Ваш идеальный визит в GreenSea</h2>
+                            <h2 class="font-editorial text-2xl sm:text-4xl font-bold text-eco-deep mt-1">Ваш идеальный визит в GreenSea</h2>
                         </div>
 
-                        <div class="inline-flex bg-eco-mint p-1 rounded-2xl border border-eco-sand">
-                            <button type="button" onclick="setRhythm('morning', this)" class="rhythm-btn px-4 py-2 rounded-xl text-xs font-bold bg-eco-forest text-white transition">Утро</button>
-                            <button type="button" onclick="setRhythm('day', this)" class="rhythm-btn px-4 py-2 rounded-xl text-xs font-semibold text-eco-olive hover:text-eco-deep transition">Обед</button>
-                            <button type="button" onclick="setRhythm('evening', this)" class="rhythm-btn px-4 py-2 rounded-xl text-xs font-semibold text-eco-olive hover:text-eco-deep transition">Вечер</button>
+                        <div class="inline-flex bg-eco-mint p-1 rounded-2xl border border-eco-sand w-full sm:w-auto">
+                            <button type="button" onclick="setRhythm('morning', this)" class="rhythm-btn flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold bg-eco-forest text-white transition">Утро</button>
+                            <button type="button" onclick="setRhythm('day', this)" class="rhythm-btn flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-semibold text-eco-olive hover:text-eco-deep transition">Обед</button>
+                            <button type="button" onclick="setRhythm('evening', this)" class="rhythm-btn flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-semibold text-eco-olive hover:text-eco-deep transition">Вечер</button>
                         </div>
                     </div>
 
-                    <div id="rhythm-content" class="pt-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                        <div class="space-y-3">
+                    <div id="rhythm-content" class="pt-5 sm:pt-6 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-center">
+                        <div class="space-y-2.5 sm:space-y-3">
                             <span id="rhythm-tag" class="inline-block text-xs font-bold bg-eco-mintLight text-eco-green px-3 py-1 rounded-full">Утренний свет в оранжерее</span>
-                            <h3 id="rhythm-title" class="text-xl font-bold text-eco-deep">Свежие смузи, боулы и ароматный спешиалти-кофе</h3>
-                            <p id="rhythm-desc" class="text-sm text-gray-600 leading-relaxed">Начните день у панорамных окон в окружении живой зелени — лёгкие завтраки заряжают энергией без тяжести.</p>
+                            <h3 id="rhythm-title" class="text-lg sm:text-xl font-bold text-eco-deep">Свежие смузи, боулы и ароматный спешиалти-кофе</h3>
+                            <p id="rhythm-desc" class="text-xs sm:text-sm text-gray-600 leading-relaxed">Начните день у панорамных окон в окружении живой зелени — лёгкие завтраки заряжают энергией без тяжести.</p>
                         </div>
-                        <div class="bg-eco-mintLight/70 rounded-2xl p-5 border border-eco-sand/50 flex items-center justify-between gap-4">
+                        <div class="bg-eco-mintLight/70 rounded-2xl p-4 sm:p-5 border border-eco-sand/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                             <div>
                                 <div class="text-xs font-semibold text-eco-olive">Хотите выбрать место заранее?</div>
-                                <div class="text-base font-bold text-eco-deep mt-0.5">Посмотрите 3D-план зала и террасы</div>
+                                <div class="text-sm sm:text-base font-bold text-eco-deep mt-0.5">Посмотрите 3D-план зала и террасы</div>
                             </div>
-                            <a href="{% url 'booking' %}" class="shrink-0 bg-eco-green text-white px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-eco-deep transition">
+                            <a href="{% url 'booking' %}" class="w-full sm:w-auto text-center shrink-0 bg-eco-green text-white px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-eco-deep transition">
                                 Открыть зал
                             </a>
                         </div>
@@ -202,14 +204,14 @@
         </section>
 
         <!-- Футер -->
-        <footer class="bg-eco-deep text-white py-12 mt-8">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
+        <footer class="bg-eco-deep text-white py-10 sm:py-12 mt-6 sm:mt-8">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6 text-center md:text-left">
                 <div class="text-xl font-bold flex items-center gap-2">
                     <i class="fa-solid fa-leaf text-emerald-400"></i>
                     <span class="font-editorial text-2xl">GreenSea Restaurant</span>
                 </div>
-                <p class="text-sm text-gray-400">© 2026 Все права защищены. Эко-ресторан здорового питания.</p>
-                <div class="flex gap-6 text-sm">
+                <p class="text-xs sm:text-sm text-gray-400">© 2026 Все права защищены. Эко-ресторан здорового питания.</p>
+                <div class="flex gap-6 text-xs sm:text-sm">
                     <a href="{% url 'booking' %}" class="hover:text-emerald-300 transition">Бронирование</a>
                     <a href="{% url 'contacts' %}" data-spa-link class="hover:text-emerald-300 transition">Контакты</a>
                 </div>

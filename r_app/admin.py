@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Menu, Branch, Staff, Booking, Order, Cart, OrderItem, Contact, Table
+from .models import Category, Menu, Branch, Staff, Booking, Order, Cart, OrderItem, Contact, Table, SiteSettings
 from django.utils.html import format_html
 from django.urls import reverse
 
@@ -160,3 +160,16 @@ class TableAdmin(admin.ModelAdmin):
     list_display_links = ['id','table_number']
     list_filter = ['branch', 'zone', 'is_active']
 
+
+@admin.register(SiteSettings)
+class SiteSettingsAdmin(admin.ModelAdmin):
+    list_display = ['delivery_price', 'updated_at']
+    fields = ['delivery_price']
+
+    def has_add_permission(self, request):
+        # Запрещаем создавать вторую запись, если одна уже существует
+        return not SiteSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        # Запрещаем случайно удалить настройки
+        return False

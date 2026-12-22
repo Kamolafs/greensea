@@ -4,6 +4,8 @@ from django.core.validators import MaxValueValidator, RegexValidator, MinValueVa
 
 from .utils import clean_phone, format_phone
 
+from django.conf import settings
+
 phone_validator = RegexValidator(
     regex=r"^\+?[\d\s\-\(\)]{9,20}$",
     message="Введите корректный номер телефона (от 9 до 15 цифр)")
@@ -317,3 +319,31 @@ class Contact(models.Model):
         verbose_name = "8.Contact"
         verbose_name_plural = "8.Contacts"
 
+
+
+class SiteSettings(models.Model):
+    """Единственная запись настроек сайта, редактируемая через админку"""
+    delivery_price = models.PositiveIntegerField(default=20000, verbose_name="Delivery cost (сум)")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Updated")
+
+    class Meta:
+        verbose_name = "Delivery settings"
+        verbose_name_plural = "Delivery settings"
+
+    def __str__(self):
+        return f"Delivery cost: {self.delivery_price:,} сум".replace(',', '')
+
+    def save(self, *args, **kwargs):
+        # Жёстко фиксируем pk=1, чтобы в БД всегда была только ОДНА запись
+            self.pk = 1
+            super(SiteSettings, self).save(*args, **kwargs)
+
+    @classmethod
+    def get_delivery_price(cls):
+        """Возвращает актуальную цену доставки из БД (или из settings/.env по умолчанию)"""
+        obj, _ = cls.objects.get_or_create(
+            pk=1,
+            defaults={
+                'delivery_price': getattr(settings, 'DELIVERY_PRICE', 20000)
+                     } )
+        return obj.delivery_price

@@ -1,4 +1,3 @@
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -62,62 +61,68 @@
         opacity: 0.35;
         transform: translateY(6px);
     }
+
+    /* Единый стиль активной ссылки в шапке */
+    .nav-item-link.is-current-page {
+        color: #2C5E43 !important;
+        background-color: #E8F3EE;
+    }
 </style>
 
 <div id="top-progress-bar"></div>
 
 <header id="main-navbar" class="bg-white/80 backdrop-blur-xl sticky top-0 z-50 border-b border-eco-sand/50 transition-all duration-300">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
         <!-- Логотип -->
-        <a href="/" data-spa-link class="group flex items-center gap-2.5 text-2xl font-bold tracking-tight text-eco-deep">
-            <span class="w-9 h-9 rounded-xl bg-eco-forest text-white flex items-center justify-center shadow-sm group-hover:rotate-6 transition-transform duration-300">
-                <i class="fa-solid fa-leaf text-sm text-emerald-200"></i>
+        <a href="/" data-spa-link class="group flex items-center gap-2 sm:gap-2.5 text-xl sm:text-2xl font-bold tracking-tight text-eco-deep shrink-0">
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-eco-forest text-white flex items-center justify-center shadow-sm group-hover:rotate-6 transition-transform duration-300">
+                <i class="fa-solid fa-leaf text-xs sm:text-sm text-emerald-200"></i>
             </span>
-            <span class="font-editorial text-3xl font-bold tracking-normal text-eco-deep">Green<span class="text-eco-green">Sea</span></span>
+            <span class="font-editorial text-2xl sm:text-3xl font-bold tracking-normal text-eco-deep">Green<span class="text-eco-green">Sea</span></span>
         </a>
 
-        <!-- Десктопная навигация -->
-        <nav class="hidden lg:flex items-center gap-7 text-sm font-semibold text-eco-deep/80">
+        <!-- Десктопная навигация (убрали жёсткий i.class из бэкенда, чтобы не подсвечивалась Главная везде) -->
+        <nav class="hidden lg:flex items-center gap-2 text-sm font-semibold text-eco-deep/80">
             {% for i in pages %}
                 <a href="{% url i.url_name %}" data-spa-link
-                   class="nav-item-link relative py-1.5 hover:text-eco-green transition-colors duration-200 {{ i.class }}">
+                   class="nav-item-link relative px-3.5 py-2 rounded-full hover:text-eco-green hover:bg-eco-mintLight/60 transition-all duration-200">
                     {{ i.menu }}
-                    <span class="nav-underline absolute bottom-0 left-0 w-full h-0.5 bg-eco-green rounded-full scale-x-0 origin-left transition-transform duration-300"></span>
+                    <span class="nav-underline absolute bottom-1 left-3.5 right-3.5 h-0.5 bg-eco-green rounded-full scale-x-0 origin-left transition-transform duration-300"></span>
                 </a>
             {% endfor %}
         </nav>
 
         <!-- Правая группа действий -->
-        <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <a href="{% url 'cart' %}" data-spa-link id="navbar-cart-btn"
-               class="group relative bg-eco-mintLight hover:bg-eco-forest text-eco-deep hover:text-white border border-eco-sand/80 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 flex items-center gap-2 shadow-xs">
+               class="group relative bg-eco-mintLight hover:bg-eco-forest text-eco-deep hover:text-white border border-eco-sand/80 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 flex items-center gap-1.5 sm:gap-2 shadow-xs whitespace-nowrap">
                 <i class="fa-solid fa-bag-shopping text-eco-green group-hover:text-emerald-200 transition-colors"></i>
                 <span class="hidden sm:inline">Корзина</span>
-                <span id="cart-badge" class="bg-eco-forest group-hover:bg-white text-white group-hover:text-eco-deep px-2 py-0.5 rounded-full text-xs font-extrabold transition-colors">
+                <span id="cart-badge" class="bg-eco-forest group-hover:bg-white text-white group-hover:text-eco-deep px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold transition-colors">
                     {{ c_count|default:"0" }}
                 </span>
             </a>
 
-            <!-- Бронь столика (3D-сцена — полная загрузка для корректного WebGL-контекста) -->
+            <!-- Бронь столика -->
             <a href="{% url 'booking' %}"
-               class="bg-eco-forest text-white px-4 sm:px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-eco-deep transition-all duration-300 shadow-sm hover:shadow-md flex items-center gap-2">
-                <i class="fa-regular fa-calendar-check text-xs text-emerald-200"></i>
+               class="bg-eco-forest text-white px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold hover:bg-eco-deep transition-all duration-300 shadow-sm hover:shadow-md flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
+                <i class="fa-regular fa-calendar-check text-[11px] sm:text-xs text-emerald-200"></i>
                 <span>Бронь<span class="hidden md:inline"> столика</span></span>
             </a>
 
             <!-- Кнопка мобильного меню -->
             <button type="button" id="mobile-menu-toggle" aria-label="Меню"
-                    class="lg:hidden w-10 h-10 rounded-full border border-eco-sand bg-white text-eco-deep flex items-center justify-center hover:bg-eco-mintLight transition">
+                    class="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-eco-sand bg-white text-eco-deep flex items-center justify-center hover:bg-eco-mintLight transition shrink-0">
                 <i class="fa-solid fa-bars text-sm"></i>
             </button>
         </div>
     </div>
 
     <!-- Выпадающее мобильное меню -->
-    <div id="mobile-nav-drawer" class="lg:hidden hidden bg-white/95 backdrop-blur-xl border-t border-eco-sand/50 px-6 py-4 space-y-2 shadow-lg">
+    <div id="mobile-nav-drawer" class="lg:hidden hidden bg-white/95 backdrop-blur-xl border-t border-eco-sand/50 px-4 sm:px-6 py-3 sm:py-4 space-y-1.5 sm:space-y-2 shadow-lg">
         {% for i in pages %}
             <a href="{% url i.url_name %}" data-spa-link
-               class="block py-2.5 px-3 rounded-xl text-sm font-semibold text-eco-deep hover:bg-eco-mintLight hover:text-eco-green transition {{ i.class }}">
+               class="mobile-nav-link block py-2.5 px-3 rounded-xl text-sm font-semibold text-eco-deep hover:bg-eco-mintLight hover:text-eco-green transition">
                 {{ i.menu }}
             </a>
         {% endfor %}
@@ -125,7 +130,7 @@
 </header>
 
 <!-- Контейнер для элегантных уведомлений -->
-<div id="gs-toast-container" class="fixed bottom-6 right-6 z-[999] flex flex-col gap-2.5 pointer-events-none"></div>
+<div id="gs-toast-container" class="fixed bottom-4 sm:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-[999] flex flex-col gap-2.5 pointer-events-none items-center sm:items-end"></div>
 
 <script>
     (function () {
@@ -162,18 +167,25 @@
             }, 2600);
         };
 
-        // 2. Обновление активной ссылки и бейджа корзины
+        // 2. Обновление активной ссылки (строго по текущему URL)
         window.syncActiveNavLink = function () {
-            const currentPath = window.location.pathname;
+            const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
             document.querySelectorAll('.nav-item-link').forEach(link => {
-                const linkPath = new URL(link.href, window.location.origin).pathname;
+                const linkPath = (new URL(link.href, window.location.origin).pathname).replace(/\/+$/, '') || '/';
                 const underline = link.querySelector('.nav-underline');
                 const isActive = linkPath === currentPath;
+                link.classList.toggle('is-current-page', isActive);
                 link.classList.toggle('text-eco-green', isActive);
                 if (underline) {
                     underline.classList.toggle('scale-x-100', isActive);
                     underline.classList.toggle('scale-x-0', !isActive);
                 }
+            });
+            document.querySelectorAll('.mobile-nav-link').forEach(link => {
+                const linkPath = (new URL(link.href, window.location.origin).pathname).replace(/\/+$/, '') || '/';
+                const isActive = linkPath === currentPath;
+                link.classList.toggle('bg-eco-mintLight', isActive);
+                link.classList.toggle('text-eco-green', isActive);
             });
         };
 
@@ -228,7 +240,6 @@
         // 6. Плавная SPA-навигация на fetch без перезагрузки всей страницы
         async function navigateWithFetch(url, pushHistory = true) {
             const targetUrl = new URL(url, window.location.origin);
-            // Для страницы 3D-бронирования используем стандартный переход (тяжёлый WebGL-движок)
             if (targetUrl.pathname.includes('booking')) {
                 window.location.href = targetUrl.href;
                 return;
@@ -269,7 +280,6 @@
                 document.title = nextDoc.title || document.title;
                 root.innerHTML = nextRoot.innerHTML;
 
-                // Синхронизируем счётчик корзины из новой страницы
                 const nextBadge = nextDoc.getElementById('cart-badge');
                 const curBadge = document.getElementById('cart-badge');
                 if (nextBadge && curBadge) {
@@ -280,7 +290,6 @@
                     window.history.pushState({ url: targetUrl.href }, '', targetUrl.href);
                 }
 
-                // Выполняем inline-скрипты внутри обновлённого #spa-root
                 root.querySelectorAll('script').forEach(oldScript => {
                     const newScript = document.createElement('script');
                     if (oldScript.src) {
@@ -340,5 +349,3 @@
         });
     })();
 </script>
-
-

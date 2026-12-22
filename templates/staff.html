@@ -29,8 +29,30 @@
             opacity: 1;
             transform: translateY(0);
         }
-        .staff-card:hover {
-            transform: translateY(-5px);
+        @media (min-width: 768px) {
+            .staff-card:hover {
+                transform: translateY(-5px);
+            }
+        }
+        .staff-filter-btn {
+            color: #1A382B !important;
+            background-color: transparent !important;
+            transition: background-color 0.22s ease, color 0.22s ease;
+        }
+        .staff-filter-btn:hover {
+            background-color: #E8F3EE !important;
+            color: #2C5E43 !important;
+        }
+        .staff-filter-btn .pos-count {
+            color: #657B57;
+        }
+        .staff-filter-btn.is-active {
+            background-color: #235347 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(35, 83, 71, 0.22);
+        }
+        .staff-filter-btn.is-active .pos-count {
+            color: rgba(255, 255, 255, 0.85) !important;
         }
     </style>
 </head>
@@ -39,63 +61,65 @@
     {% include 'partials/navbar.html' %}
 
     <div id="spa-root" class="flex-grow flex flex-col justify-between">
-        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 w-full flex-grow">
-            <div class="text-center max-w-3xl mx-auto mb-10 gs-reveal">
-                <span class="inline-block bg-eco-mintLight text-eco-green border border-eco-sand px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-3">
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 w-full flex-grow">
+            <div class="text-center max-w-3xl mx-auto mb-8 sm:mb-10 gs-reveal">
+                <span class="inline-block bg-white/90 text-eco-green border border-eco-sand px-3.5 sm:px-4 py-1 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-widest mb-3 shadow-2xs">
                     Мастера своего дела
                 </span>
-                <h1 class="font-editorial text-4xl sm:text-5xl font-bold mb-3">Люди, которые создают GreenSea</h1>
-                <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
+                <h1 class="font-editorial text-3xl sm:text-5xl font-bold mb-2.5 sm:mb-3">Люди, которые создают GreenSea</h1>
+                <p class="text-gray-600 text-xs sm:text-base leading-relaxed">
                     Наши шеф-повара, нутрициологи и мастера гостеприимства разделяют философию здорового питания и бережного отношения к природе.
                 </p>
 
-                <!-- Кнопки фильтрации по должностям из модели Staff -->
-                <div id="staff-filters" class="flex flex-wrap justify-center gap-2.5 mt-7">
-                    <button type="button" data-pos="all" onclick="filterStaff('all', this)"
-                            class="staff-filter-btn px-5 py-2 rounded-full bg-eco-forest text-white font-semibold text-sm transition shadow-xs inline-flex items-center gap-1.5">
-                        <span>Вся команда</span>
-                        <span class="pos-count text-xs opacity-80"></span>
-                    </button>
-                    <button type="button" data-pos="chef" onclick="filterStaff('chef', this)"
-                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
-                        <span>Шеф-повар</span>
-                        <span class="pos-count text-xs text-eco-olive"></span>
-                    </button>
-                    <button type="button" data-pos="sous" onclick="filterStaff('sous', this)"
-                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
-                        <span>Су-шеф</span>
-                        <span class="pos-count text-xs text-eco-olive"></span>
-                    </button>
-                    <button type="button" data-pos="cook" onclick="filterStaff('cook', this)"
-                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
-                        <span>Повар</span>
-                        <span class="pos-count text-xs text-eco-olive"></span>
-                    </button>
-                    <button type="button" data-pos="baris" onclick="filterStaff('baris', this)"
-                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
-                        <span>Бариста</span>
-                        <span class="pos-count text-xs text-eco-olive"></span>
-                    </button>
-                    <button type="button" data-pos="baker" onclick="filterStaff('baker', this)"
-                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
-                        <span>Пекарь</span>
-                        <span class="pos-count text-xs text-eco-olive"></span>
-                    </button>
-                    <button type="button" data-pos="mngr" onclick="filterStaff('mngr', this)"
-                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
-                        <span>Менеджер</span>
-                        <span class="pos-count text-xs text-eco-olive"></span>
-                    </button>
-                    <button type="button" data-pos="wait" onclick="filterStaff('wait', this)"
-                            class="staff-filter-btn px-4 py-2 rounded-full bg-white border border-eco-sand text-eco-deep font-medium text-sm transition hover:bg-eco-mintLight shadow-2xs inline-flex items-center gap-1.5">
-                        <span>Официант</span>
-                        <span class="pos-count text-xs text-eco-olive"></span>
-                    </button>
+                <!-- Кнопки фильтрации в едином стиле со страницей Меню -->
+                <div class="mt-6 flex justify-center">
+                    <div id="staff-filters"
+                         class="inline-flex flex-wrap justify-center items-center gap-1.5 p-2 rounded-2xl bg-white/92 backdrop-blur-md border border-eco-sand/80 shadow-sm w-full sm:w-auto">
+                        <button type="button" data-pos="all" onclick="filterStaff('all', this)"
+                                class="staff-filter-btn is-active px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1.5">
+                            <span>Вся команда</span>
+                            <span class="pos-count text-xs"></span>
+                        </button>
+                        <button type="button" data-pos="chef" onclick="filterStaff('chef', this)"
+                                class="staff-filter-btn px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1.5">
+                            <span>Шеф-повар</span>
+                            <span class="pos-count text-xs"></span>
+                        </button>
+                        <button type="button" data-pos="sous" onclick="filterStaff('sous', this)"
+                                class="staff-filter-btn px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1.5">
+                            <span>Су-шеф</span>
+                            <span class="pos-count text-xs"></span>
+                        </button>
+                        <button type="button" data-pos="cook" onclick="filterStaff('cook', this)"
+                                class="staff-filter-btn px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1.5">
+                            <span>Повар</span>
+                            <span class="pos-count text-xs"></span>
+                        </button>
+                        <button type="button" data-pos="baris" onclick="filterStaff('baris', this)"
+                                class="staff-filter-btn px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1.5">
+                            <span>Бариста</span>
+                            <span class="pos-count text-xs"></span>
+                        </button>
+                        <button type="button" data-pos="baker" onclick="filterStaff('baker', this)"
+                                class="staff-filter-btn px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1.5">
+                            <span>Пекарь</span>
+                            <span class="pos-count text-xs"></span>
+                        </button>
+                        <button type="button" data-pos="mngr" onclick="filterStaff('mngr', this)"
+                                class="staff-filter-btn px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1.5">
+                            <span>Менеджер</span>
+                            <span class="pos-count text-xs"></span>
+                        </button>
+                        <button type="button" data-pos="wait" onclick="filterStaff('wait', this)"
+                                class="staff-filter-btn px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1.5">
+                            <span>Официант</span>
+                            <span class="pos-count text-xs"></span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Сетка карточек сотрудников -->
-            <div id="staff-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
+            <div id="staff-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-7">
                 {% for i in employee %}
                 <div class="staff-card group bg-white rounded-3xl overflow-hidden border border-eco-sand/60 shadow-xs hover:shadow-lg flex flex-col"
                      data-position="{{ i.position }}">
@@ -114,7 +138,7 @@
 
                     <div class="p-6 flex-1 flex flex-col justify-between">
                         <div>
-                            <span class="inline-flex items-center gap-1.5 bg-eco-mintLight text-eco-green text-xs font-bold px-3 py-1 rounded-full">
+                            <span class="inline-flex items-center gap-1.5 bg-eco-mintLight text-eco-green text-xs font-bold px-3 py-1 rounded-full border border-eco-sand/60">
                                 <i class="fa-solid fa-leaf text-[10px]"></i>
                                 <span>{{ i.get_position }}</span>
                             </span>
@@ -148,24 +172,9 @@
             (function () {
                 window.filterStaff = function (positionCode, btnEl) {
                     document.querySelectorAll('.staff-filter-btn').forEach(btn => {
-                        btn.classList.remove('bg-eco-forest', 'text-white', 'font-semibold');
-                        btn.classList.add('bg-white', 'border', 'border-eco-sand', 'text-eco-deep', 'font-medium');
-                        const countSpan = btn.querySelector('.pos-count');
-                        if (countSpan) {
-                            countSpan.classList.remove('opacity-80');
-                            countSpan.classList.add('text-eco-olive');
-                        }
+                        btn.classList.remove('is-active');
                     });
-
-                    if (btnEl) {
-                        btnEl.classList.remove('bg-white', 'border', 'border-eco-sand', 'text-eco-deep', 'font-medium');
-                        btnEl.classList.add('bg-eco-forest', 'text-white', 'font-semibold');
-                        const activeCount = btnEl.querySelector('.pos-count');
-                        if (activeCount) {
-                            activeCount.classList.remove('text-eco-olive');
-                            activeCount.classList.add('opacity-80');
-                        }
-                    }
+                    if (btnEl) btnEl.classList.add('is-active');
 
                     let visibleCount = 0;
                     document.querySelectorAll('.staff-card').forEach(card => {
@@ -186,10 +195,8 @@
                     if (emptyMsg) emptyMsg.classList.toggle('hidden', visibleCount > 0);
                 };
 
-                // Инициализация счётчиков и плавный показ карточек
                 const cards = Array.from(document.querySelectorAll('.staff-card'));
                 const counts = { all: cards.length };
-
                 cards.forEach(card => {
                     const pos = card.dataset.position;
                     counts[pos] = (counts[pos] || 0) + 1;
@@ -199,12 +206,8 @@
                     const pos = btn.dataset.pos;
                     const count = counts[pos] || 0;
                     const countEl = btn.querySelector('.pos-count');
-
-                    if (pos !== 'all' && count === 0) {
-                        btn.style.display = 'none';
-                    } else if (countEl) {
-                        countEl.textContent = `(${count})`;
-                    }
+                    if (pos !== 'all' && count === 0) btn.style.display = 'none';
+                    else if (countEl) countEl.textContent = `(${count})`;
                 });
 
                 const defaultBtn = document.querySelector('.staff-filter-btn[data-pos="all"]');

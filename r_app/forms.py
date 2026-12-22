@@ -1,8 +1,6 @@
 from django import forms
 from django.utils import timezone
 import datetime
-from django.db.models import Q
-
 from .models import Order, Booking, Contact, Table
 
 
