@@ -42,8 +42,8 @@
 ### 1. Клонируйте репозиторий
 
 ```bash
-git clone <ссылка-на-ваш-репозиторий>
-cd restaurant
+git clone https://github.com/Kamolafs/greensea.git
+cd greensea
 ```
 
 ### 2. Создайте и активируйте виртуальное окружение
@@ -114,6 +114,7 @@ python manage.py runserver
 
 ```text
 restaurant/
+├── docs/                       # Скриншоты для README
 ├── media/                      # Загружаемые изображения
 │   ├── menu/                   # Фото блюд
 │   └── staff/                  # Фото сотрудников
@@ -135,10 +136,8 @@ restaurant/
 │   └── wsgi.py
 ├── static/                     # Статические файлы (CSS, JS, изображения)
 ├── templates/                  # HTML-шаблоны страниц
-├── .env                        # Секретные переменные окружения (не в Git)
 ├── .env.example                # Пример файла переменных окружения
 ├── .gitignore
-├── db.sqlite3                  # База данных SQLite
 ├── manage.py
 ├── requirements.txt            # Зависимости Python
 └── README.md
